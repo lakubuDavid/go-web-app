@@ -37,15 +37,21 @@ Response: `{ "cars": [ Car, ... ] }` sorted newest first (`created_at DESC`).
 | `price` | int64 | yes | >= 0, whole US dollars |
 | `mileage` | int | no | >= 0, default 0 |
 | `description` | string | no | max 2000 chars |
+| `imageUrl` | string | no | max 2048 chars; usually the `url` returned by `POST /api/uploads` (see [upload routes]({{< relref "/docs/routes/uploads.md" >}})) |
 
 ## Car object
 
 `id` (UUIDv7), `make`, `model`, `year`, `price`, `mileage`, `description`,
-`createdAt`, `updatedAt`. Single responses wrap it: `{ "car": Car }`.
+`imageUrl`, `createdAt`, `updatedAt`. Single responses wrap it:
+`{ "car": Car }`.
 
 ## Errors
 
 - `401` problem+json for protected calls without valid credentials.
 - `404` `car not found` when the ID does not exist.
-- `422` validation errors from Huma request decoding.
+- `422` validation errors from Huma request decoding (for example
+  `expected number >= 1900` for `year`).
 - `500` generic error for unexpected failures (logged server-side).
+
+Mutations are authenticated (`401`) but not ownership-checked: any signed-in
+user can update or delete any listing in the template app.

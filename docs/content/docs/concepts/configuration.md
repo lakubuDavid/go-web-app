@@ -54,6 +54,10 @@ process environment always wins over file values.
 | `DB_MAX_IDLE_CONNS` | `5` | Applied when > 0 |
 | `DB_CONN_MAX_LIFETIME` | `30m` | Duration, applied when > 0 |
 
+The template `.env.example` uses `DB_DRIVER=sqlite` with
+`DATABASE_URL=./data/db/app.db`; `./data/` is gitignored and holds both the
+local SQLite database and uploads.
+
 Database config is also on `DatabaseConfig` (`Driver`, `DSN`, `MaxOpenConns`,
 `MaxIdleConns`, `ConnMaxLifetime`) and `WithDatabase`.
 
@@ -105,6 +109,28 @@ All of these map to `auth.Config` fields (`BaseURL`, `Audience`,
 
 `Argon2.KeyLen` (default 32) has no env variable; it is set only in Go code
 through `auth.Config`.
+
+### Uploads
+
+File uploads are opt-in (`UPLOADS_ENABLED=false` by default). When disabled,
+`uploads.RegisterRoutes` registers no routes and no upload directory is
+created. Validation rejects invalid values at startup, except that a disabled
+config ignores the remaining fields.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `UPLOADS_ENABLED` | `false` | Enables the service, `POST /api/uploads` and `GET {URL_PREFIX}/{name}` |
+| `UPLOADS_DRIVER` | `local` | Storage driver; only `local` ships |
+| `UPLOADS_DIR` | `./data/uploads` | Local storage directory; created when enabled |
+| `UPLOADS_MAX_BYTES` | `10485760` | Per-file limit in bytes (10 MiB); must be positive |
+| `UPLOADS_ALLOWED_TYPES` | `image/jpeg,image/png,image/webp,image/gif` | Comma-separated bare MIME types; detected from bytes, never trusted from the client |
+| `UPLOADS_URL_PREFIX` | `/uploads` | URL prefix for the file route; must start with `/`, cannot be `/` |
+| `UPLOADS_PUBLIC_READ` | `true` | When `false`, serving a file requires auth and omits the public cache header |
+
+Config struct `uploads.Config` (`Enabled`, `Driver`, `Dir`, `MaxBytes`,
+`AllowedTypes`, `URLPrefix`, `PublicRead`) on `lib.Config`, plus
+`lib.WithUploads`. See [components/lib/uploads]({{< relref "/docs/components/lib/uploads.md" >}})
+and [routes/uploads]({{< relref "/docs/routes/uploads.md" >}}).
 
 ### Rate limit
 
@@ -162,7 +188,7 @@ Config struct `AuditConfig` (`Enabled`, `Methods`, `Sink`, `File`,
 
 | Variable | Read by | Notes |
 |---|---|---|
-| `GOOSE_DRIVER`, `GOOSE_DBSTRING` | goose via mise tasks | `sqlite3` + `./app.db` in `.env.example` |
+| `GOOSE_DRIVER`, `GOOSE_DBSTRING` | goose via mise tasks | `sqlite3` + `./data/db/app.db` in `.env.example` |
 | `COMMENTCHECK_CONFIG`, `COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`, `COMMENTCHECK_EXCLUDE`, `COMMENTCHECK_FAIL_ON` | comment checker / mise env | See [commentcheck]({{< relref "/docs/components/tooling/commentcheck.md" >}}) |
 
 ## Code options example

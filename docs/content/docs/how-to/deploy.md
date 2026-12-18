@@ -41,6 +41,11 @@ Notes:
   `SERVICE_PORT` or pass `--port`.
 - Prefer Postgres (or another external DB). SQLite needs a persistent volume
   because container filesystems are ephemeral.
+- If uploads are enabled (`UPLOADS_ENABLED=true`), `UPLOADS_DIR` must be on a
+  persistent volume too (the default `./data/uploads` shares the `./data`
+  volume with SQLite), or swap `LocalStore` for an object-store `uploads.Store`.
+  If uploads stay disabled, no directory is created and no routes are
+  registered.
 - Never bake `.env` or keys into the image. Copy `.env.example` only as
   documentation.
 - The default email sender logs messages. Plug a real sender before enabling

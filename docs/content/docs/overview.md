@@ -18,8 +18,9 @@ exercises every built-in piece.
 | Migrations | `goose` (project migrations + embedded auth migrations, separate version tables) |
 | Auth | email/password, argon2id, opaque session cookie, JWT bearer tokens, email verification, password reset |
 | Middlewares | request IDs, structured request log, panic recovery, rate limit, audit, response cache |
-| Frontend | `web/`: plain HTML/CSS + Alpine.js from CDN, no build step |
-| Tooling | `mise` tasks/tooling, `lefthook` git hooks, `gitleaks`, comment checker, scaffold generator |
+| Uploads | opt-in image upload service (`lib/uploads`): multipart `POST /api/uploads`, streaming `GET /uploads/{name}`, local store, size/type limits |
+| Frontend | `web/`: plain HTML/CSS + Alpine.js from CDN, no build step (catalog, search, auth forms, photo upload, edit/delete) |
+| Tooling | `mise` tasks/tooling (Go, goose, Air, usql, lefthook, gitleaks), comment checker, scaffold generator |
 
 ## Architecture at a glance
 
@@ -34,9 +35,11 @@ cmd/api/main.go                    composition root: config, wiring, routes, sta
        ├─ lib/auth                 auth service, huma routes, guards, embedded migrations
        ├─ lib/middlewares          logging, audit, rate limit, cache
        ├─ lib/models               Querier + SQL dialect rebinding
+       ├─ lib/uploads              opt-in upload service, LocalStore, Huma routes
        ├─ lib/static.go            static/SPA server
        └─ lib/proxy.go             dev reverse proxy
-web/                               static SPA served at /
+web/                               static SPA served at / (catalog, auth, photo upload)
+data/                              local DB and uploads (gitignored)
 scripts/                           scaffold and commentcheck developer tools
 ```
 
@@ -63,6 +66,8 @@ implementation. See the [README legend]({{< relref "/docs/_index.md#status-legen
 | Static file / SPA server | Required in template | no | yes (`StaticServerOptions` in code) | Wired unconditionally in `cmd/api`; `./web`, `IsSPA: true` |
 | Frontend SPA (`web/`) | Required in template | no | no | Served at `/`; no build step |
 | Dev reverse proxy | Opt-in (library) | no | yes (`ProxyOptions`) | Not wired in `cmd/api`; call `lib.WithProxy` in code when using Vite or similar |
+| File uploads (`lib/uploads`) | Opt-in | yes (`UPLOADS_ENABLED`, `UPLOADS_*`) | yes (`uploads.Config`, `WithUploads`) | Off by default; when enabled registers `POST /api/uploads` and `GET /uploads/{name}`, stores under `./data/uploads`, sniffs content type, 10 MiB limit |
+| Listing photos | Opt-in (via uploads) | uses `UPLOADS_*` | yes (`imageUrl` field) | `cars.image_url` column (`00002_car_images.sql`); SPA uploads and sets `imageUrl` |
 
 ### Observability
 
@@ -113,7 +118,7 @@ implementation. See the [README legend]({{< relref "/docs/_index.md#status-legen
 | Comment checker (`scripts/commentcheck`) | Opt-in | yes (`COMMENTCHECK_*`) | yes (`commentcheck.toml`) | Run manually or through hooks |
 | lefthook git hooks | Opt-in | no | yes (`lefthook.yml`) | Install with `mise run hooks` |
 | gitleaks secret scan | Opt-in | no | yes (`.gitleaks.toml`) | Part of the pre-commit hook or run manually |
-| mise tools and tasks | Opt-in (dev tooling) | yes (loads `.env`, `.env.local`) | yes (`mise.toml`) | Go, goose, lefthook, gitleaks, usql |
+| mise tools and tasks | Opt-in (dev tooling) | yes (loads `.env`, `.env.local`) | yes (`mise.toml`, `.air.toml`) | Go, goose, Air (`mise run dev`), lefthook, gitleaks, usql |
 | Docs site (Hugo + Hextra) | Required for docs | no | yes (`docs/hugo.yaml`, `docs/go.mod`) | Built from `docs/` and deployed to GitHub Pages by `.github/workflows/docs.yaml` |
 
 ## Not included
@@ -134,9 +139,13 @@ These are deliberately absent or only provided as interfaces:
 | Automatic migrations at startup | Not included; run goose as a separate step/task |
 | Frontend bundler / build pipeline | Not included; `web/` is plain files and CDN Alpine.js |
 | User profile tables | Not included; extend via `users.metadata` JSON or a project-owned table |
+| Listing ownership enforcement | Not included; any signed-in user can update or delete any listing |
+| Object storage for uploads (S3/R2/GCS) | Not included; `uploads.Store` interface ships with `LocalStore` only |
+| Upload deletion endpoint | Not included; `uploads.Service.Delete` exists in the service layer |
 
 ## Reading order
 
+0. [tutorial/]({{< relref "/docs/tutorial/_index.md" >}}) — build the car marketplace step by step.
 1. [concepts/architecture.md]({{< relref "/docs/concepts/architecture.md" >}}) — what belongs in
    `lib` vs `internal` and how wiring flows.
 2. [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}) — precedence and the

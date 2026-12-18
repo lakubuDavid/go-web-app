@@ -1,6 +1,6 @@
 ---
 title: Concepts
-weight: 5
+weight: 6
 ---
 
 Cross-cutting ideas the whole boilerplate relies on.

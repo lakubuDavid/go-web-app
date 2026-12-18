@@ -1,0 +1,155 @@
+---
+title: "3. Service layer"
+weight: 3
+---
+
+**Goal:** put business operations between HTTP and SQL, and see how the
+composition root constructs and stores them.
+
+**Files:** `internal/services/car.go`, `internal/app/app.go`,
+`lib/uploads/service.go` (constructed the same way in step 6).
+
+## Why a service layer?
+
+Models answer "how do I read/write rows?". Services answer "what does the app
+do?" — validation, logging, side effects, combining models, calling other
+services. Routes translate HTTP to service calls. Keeping HTTP out of services
+means you can call them from a CLI, a background job or a test without a
+router.
+
+The rule is one-way: `routes → services → models`. Neither `models` nor
+`services` imports `huma` or `chi`.
+
+## CarService
+
+`internal/services/car.go` holds a small struct with the database handle and a
+logger:
+
+```go
+type CarService struct {
+    db  *sql.DB
+    log *slog.Logger
+}
+
+func NewCarService(db *sql.DB, log *slog.Logger) *CarService {
+    if log == nil {
+        log = slog.Default()
+    }
+    return &CarService{db: db, log: log}
+}
+```
+
+Each method delegates to a model function, wraps errors with context, and
+logs domain events:
+
+```go
+func (s *CarService) GetCar(ctx context.Context, id models.CarID) (models.Car, error) {
+    car, err := models.GetCar(ctx, s.db, id)
+    if err != nil {
+        return models.Car{}, fmt.Errorf("services: get car %s: %w", id, err)
+    }
+    return car, nil
+}
+
+func (s *CarService) CreateCar(ctx context.Context, in models.CreateCarParams) (models.Car, error) {
+    car, err := models.CreateCar(ctx, s.db, in)
+    if err != nil {
+        return models.Car{}, fmt.Errorf("services: create car: %w", err)
+    }
+    s.log.Info("car created", "car_id", car.ID)
+    return car, nil
+}
+```
+
+`ListCars`, `UpdateCar` and `DeleteCar` follow the same pattern. Notice:
+
+- Errors are wrapped with `%w`, so route handlers can still test
+  `errors.Is(err, models.ErrCarNotFound)`.
+- The model error (`ErrCarNotFound`) travels unchanged through the service.
+- The create log includes the new `car_id`; it appears in the server log as
+  `msg="car created" car_id=...`.
+- No HTTP types (`http.Request`, `huma.Context`) appear here.
+
+For a request involving several steps, the service is the right place: for
+example, a "feature listing" operation would read, validate, call
+`UpdateCar`, and record an audit event with `app.Auditor.Record`.
+
+## Request path through the layers
+
+```mermaid
+sequenceDiagram
+    participant R as routes (internal/routes/car.go)
+    participant S as services.CarService
+    participant M as models (internal/models/car.go)
+    participant DB as *sql.DB (SQLite)
+
+    R->>S: CreateCar(ctx, CreateCarParams)
+    S->>M: models.CreateCar(ctx, s.db, in)
+    M->>M: NewCarID() -> UUIDv7
+    M->>M: now = time.Now().UTC()
+    M->>DB: INSERT INTO cars (...) VALUES (?, ?, ...)
+    DB-->>M: ok
+    M->>DB: SELECT ... FROM cars WHERE id = ?
+    DB-->>M: row
+    M-->>S: Car
+    S->>S: log.Info("car created", "car_id", id)
+    S-->>R: Car
+```
+
+## Wiring in internal/app
+
+Services are constructed in one place. `internal/app/app.go` embeds `*lib.App`
+and adds project services:
+
+```go
+type App struct {
+    *lib.App
+
+    CarService *services.CarService
+    Uploads    *uploads.Service
+
+    cfg lib.Config
+}
+
+func (a *App) InitServices() error {
+    if a.Log == nil {
+        return errors.New("app: logger not set")
+    }
+    if a.DB == nil {
+        return errors.New("app: database not connected")
+    }
+    a.CarService = services.NewCarService(a.DB, a.Log)
+    uploadSvc, err := uploads.New(a.cfg.Uploads, a.Log)
+    if err != nil {
+        return err
+    }
+    a.Uploads = uploadSvc
+    return nil
+}
+```
+
+`InitServices` runs after `InitAuth` in `cmd/api/main.go`, so services can
+rely on the logger and database. `uploads.New` returns a disabled service when
+`UPLOADS_ENABLED` is off, so nothing is created on disk in that case.
+
+## Check
+
+```sh
+go list -deps ./internal/services | grep -E 'huma|chi' || echo "no HTTP dependencies"
+go test ./internal/...
+```
+
+## What to expect
+
+- The first command prints `no HTTP dependencies`: neither `huma` nor `chi`
+  is reachable from `internal/services`.
+- `go test ./internal/...` reports `ok` for `internal/routes` and
+  `[no test files]` for `internal/services` (the reference service only
+  forwards to models).
+
+> [!TIP]
+> For a deeper test, write a test that uses a temporary SQLite database and
+> calls `services.NewCarService(db, log)`. The `CarService` takes `*sql.DB`,
+> so it works without starting an HTTP server.
+
+Next: [expose the REST API]({{< relref "/docs/tutorial/04-routes-and-openapi.md" >}}).

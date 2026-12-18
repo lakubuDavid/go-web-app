@@ -1,6 +1,6 @@
 ---
 title: How-to
-weight: 6
+weight: 7
 ---
 
 Task-oriented guides. Each assumes the repository is checked out and `mise`

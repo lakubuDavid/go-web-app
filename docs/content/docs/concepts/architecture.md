@@ -40,7 +40,7 @@ load .env.local, .env
   → InitAuth                  builds auth.Service
   → InitServices              builds project services
   → SetupMiddlewares          installs RequestID→…→Cache chain
-  → RegisterRoutes            auth.RegisterRoutes, routes.RegisterCarRoutes
+  → RegisterRoutes            auth.RegisterRoutes, uploads.RegisterRoutes, routes.RegisterCarRoutes
   → WithStaticServer (or WithProxy)
   → Run
 ```
@@ -69,3 +69,5 @@ only safe before routes are registered.
 - `lib/middlewares`: `Limiter`, `CacheStore`, `AuditSink` interfaces.
 - `lib/models`: `Querier`, `Dialect` and `WithDialect` for SQL placeholder
   rebinding.
+- `lib/uploads`: `Store` interface (shipped `LocalStore`); register as a route
+  module with `uploads.RegisterRoutes` when `UPLOADS_ENABLED=true`.

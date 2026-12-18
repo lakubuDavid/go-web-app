@@ -62,12 +62,16 @@ type App struct {
     *lib.App
 
     CarService *services.CarService
+    Uploads    *uploads.Service
+
+    cfg lib.Config
 }
 ```
 
-- `app.New(cfg)` embeds `lib.NewApp(cfg)`; no I/O.
+- `app.New(cfg)` embeds `lib.NewApp(cfg)` and stores the config; no I/O.
 - `InitServices()` requires logger and database, then constructs project
-  services (`CarService`).
+  services (`CarService` and `uploads.New(a.cfg.Uploads, a.Log)`). The uploads
+  service is returned disabled when `UPLOADS_ENABLED` is off.
 - Templates and tests may assign fake services directly on this struct.
 
 ## Composition order
@@ -83,6 +87,7 @@ Wiring lives in `cmd/api/main.go`:
 7. `a.InitServices()`.
 8. `a.SetupMiddlewares(cfg)`.
 9. Register routes: `auth.RegisterRoutes(a.API, auth.Deps{...})`,
+   `uploads.RegisterRoutes(a.API, uploads.Deps{...})`,
    `routes.RegisterCarRoutes(a)`.
 10. `lib.WithStaticServer(a.Router, opts)` (or `lib.WithProxy` for a frontend
     dev server).

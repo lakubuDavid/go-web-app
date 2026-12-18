@@ -30,8 +30,11 @@ mise run db:seed                     # run internal/db/seed.sql with usql
 ```
 
 Goose uses `GOOSE_DRIVER` and `GOOSE_DBSTRING` from `.env` / `.env.local`
-(default `sqlite3` and `./app.db`). Keep them consistent with `DB_DRIVER` and
-`DATABASE_URL` (plus `DB_DSN` fallback) used by the app.
+(default `sqlite3` and `./data/db/app.db`). Keep them consistent with
+`DB_DRIVER` and `DATABASE_URL` (plus `DB_DSN` fallback) used by the app.
+`mise run db:up` creates the SQLite parent directory before running goose.
+Local data (`data/db/app.db`, `data/uploads/`) lives under `./data/`, which is
+gitignored.
 
 ## Auth schema (`00001_auth.sql`)
 
@@ -42,13 +45,15 @@ Goose uses `GOOSE_DRIVER` and `GOOSE_DBSTRING` from `.env` / `.env.local`
 - `verifications` — id, user_id FK cascade, purpose (`email_verify`,
   `password_reset`), unique token_hash, expires_at, created_at, used_at.
 
-## Project schema (`00001_cars.sql`)
+## Project schema
 
-- `cars` — id text PK, make, model, year, price, mileage, description,
-  created_at, updated_at; index on `created_at`.
+- `00001_cars.sql` — `cars` table: id text PK, make, model, year, price,
+  mileage, description, created_at, updated_at; index on `created_at`.
+- `00002_car_images.sql` — `ALTER TABLE cars ADD COLUMN image_url TEXT NOT
+  NULL DEFAULT ''`.
 - Seed (`internal/db/seed.sql`) uses SQLite `INSERT OR IGNORE` and inserts six
-  listings plus the demo account `seller@example.com` /
-  `correct horse battery staple`.
+  listings (with Unsplash photo URLs) plus the demo account
+  `seller@example.com` / `correct horse battery staple`.
 
 ## Portability
 

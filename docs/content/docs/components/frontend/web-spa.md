@@ -37,9 +37,16 @@ bodies and problem+json error extraction. Endpoints used:
 
 - `GET /api/cars?limit=100`, `POST /api/cars`, `PUT /api/cars/{id}`,
   `DELETE /api/cars/{id}`
+- `POST /api/uploads` (multipart `FormData` with `file`; the response's
+  `file.url` is stored in `carForm.imageUrl` and sent with the listing)
 - `GET /auth/session`, `POST /auth/sign-in`, `POST /auth/sign-up`,
   `POST /auth/sign-out`, `POST /auth/forgot-password`,
   `POST /auth/verify-email`, `POST /auth/reset-password`
+
+Listings render their `imageUrl` photo when present and fall back to a
+placeholder if the image fails to load. Choosing a photo shows an upload
+progress state and a preview; a `404` from `/api/uploads` displays "File
+uploads are disabled."
 
 On `401` from a mutation it clears local user state and asks the user to sign
 in again.

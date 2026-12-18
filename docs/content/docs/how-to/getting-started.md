@@ -11,9 +11,11 @@ cp .env.example .env.local     # or: cp .env.example .env
 
 `.env.local` is not committed and wins over `.env`; real process environment
 variables win over both. The example file sets SQLite (`DB_DRIVER=sqlite`,
-`DATABASE_URL=./app.db`), goose (`GOOSE_DRIVER=sqlite3`,
-`GOOSE_DBSTRING=./app.db`), `AUTH_SECRET` (development value — replace before
-deploying), `OPENAPI` defaults and `CACHE_ENABLED=true`.
+`DATABASE_URL=./data/db/app.db`), goose (`GOOSE_DRIVER=sqlite3`,
+`GOOSE_DBSTRING=./data/db/app.db`), `AUTH_SECRET` (development value — replace
+before deploying), `OPENAPI` defaults and `CACHE_ENABLED=true`. To enable
+photo uploads, add `UPLOADS_ENABLED=true` and `UPLOADS_DIR=./data/uploads` to
+`.env.local` (the example block is commented out).
 
 ## 2. Tools
 
@@ -21,20 +23,22 @@ deploying), `OPENAPI` defaults and `CACHE_ENABLED=true`.
 mise install
 ```
 
-Installs Go, goose, lefthook, gitleaks, usql.
+Installs Go, goose, Air, lefthook, gitleaks, usql.
 
 ## 3. Migrations and seed
 
 ```sh
-mise run db:up       # auth migrations, then project migrations (cars)
-mise run db:seed     # optional: demo listings + demo account
+mise run db:up       # auth migrations, then project migrations (cars, car images)
+mise run db:seed     # demo listings with photos + demo account
 ```
 
-`app.db` is created in the repo root.
+`data/db/app.db` and `data/uploads/` live under `./data/` (gitignored);
+`db:up` creates the SQLite directory before migrating.
 
 ## 4. Run
 
 ```sh
+mise run dev         # Air live reload, or:
 go run ./cmd/api
 ```
 
@@ -45,9 +49,12 @@ go run ./cmd/api
 | http://127.0.0.1:8080/openapi.json | OpenAPI document |
 | http://127.0.0.1:8080/auth/session | Current user (or `401`) |
 | http://127.0.0.1:8080/api/cars | Car listings JSON |
+| http://127.0.0.1:8080/uploads/... | Uploaded files (when uploads are enabled) |
 
 Demo account from the seed: `seller@example.com` / `correct horse battery
 staple`.
+
+The full build-along guide is the [tutorial]({{< relref "/docs/tutorial/_index.md" >}}).
 
 ## 5. Optional hooks
 

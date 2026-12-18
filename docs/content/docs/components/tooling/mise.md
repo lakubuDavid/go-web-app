@@ -7,7 +7,8 @@ weight: 3
 
 ## Tools
 
-Go `1.27`, `goose`, `lefthook`, `gitleaks`, `usql` (all resolved by mise).
+Go `1.27`, `goose`, `air`, `lefthook`, `gitleaks`, `usql` (all resolved by
+mise).
 
 ## Environment
 
@@ -20,17 +21,19 @@ files itself via `cmd/api/main.go` (`loadEnv`).
 | Task | What it does |
 |---|---|
 | `mise run db:create <name>` | `goose -dir internal/db/migrations create "<name>" sql` |
-| `mise run db:up` | Apply auth migrations (`goose_auth_version` table), then project migrations |
+| `mise run db:up` | Create the SQLite parent directory when using SQLite, then apply auth migrations (`goose_auth_version` table) and project migrations |
 | `mise run db:down` | Roll back one project migration, then one auth migration |
 | `mise run db:status` | Migration status of both families |
 | `mise run db:seed` | Run `internal/db/seed.sql` with `usql` against `DATABASE_URL` |
+| `mise run dev` | Run the API with Air live reload (`air -c .air.toml`, builds to `./bin/api`) |
 | `mise run scaffold <entity> [--fields ...] [--dir ...] [--force]` | Wrapper around `go run ./scripts/scaffold` |
 | `mise run check:comments` | Run the comment checker on staged lines |
 | `mise run hooks` | Install lefthook git hooks |
 
 `GOOSE_DRIVER` and `GOOSE_DBSTRING` in `.env` select the database goose talks
-to (`sqlite3` / `./app.db` by default); keep them consistent with `DB_DRIVER`
-and `DATABASE_URL`.
+to (`sqlite3` / `./data/db/app.db` by default); keep them consistent with
+`DB_DRIVER` and `DATABASE_URL`. `.air.toml` watches `.go`, `.sql` and `.tmpl`
+files and ignores `bin`, `data`, `docs`, `scripts`, `web` and `vendor`.
 
 ## Git hooks (`lefthook.yml`)
 

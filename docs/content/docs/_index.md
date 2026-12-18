@@ -12,9 +12,10 @@ can be moved to another generator later without rewriting content.
 
 | Section | Contents |
 |---|---|
+| [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) | Step-by-step build of the car marketplace: run it, model data, services, REST API, auth, uploads, SPA, tests |
 | [Overview]({{< relref "/docs/overview.md" >}}) | What the boilerplate is, architecture at a glance, the feature matrix and what is not included |
-| [Components]({{< relref "/docs/components/_index.md" >}}) | Code components grouped by tier: core (app, models, services, routes), lib (auth, middlewares, OpenAPI, static server, dev proxy), frontend, tooling |
-| [Routes]({{< relref "/docs/routes/_index.md" >}}) | HTTP API reference: auth routes, car routes, system routes (OpenAPI, static SPA) |
+| [Components]({{< relref "/docs/components/_index.md" >}}) | Code components grouped by tier: core (app, models, services, routes), lib (auth, middlewares, OpenAPI, static server, dev proxy, uploads), frontend, tooling |
+| [Routes]({{< relref "/docs/routes/_index.md" >}}) | HTTP API reference: auth routes, car routes, upload routes, system routes (OpenAPI, static SPA) |
 | [Concepts]({{< relref "/docs/concepts/_index.md" >}}) | Configuration precedence, environment reference, architecture boundaries, composition order, migrations, auth model, request lifecycle |
 | [How-to]({{< relref "/docs/how-to/_index.md" >}}) | Task guides: run locally, add a resource, switch database, configure auth, plug an email sender, deploy |
 

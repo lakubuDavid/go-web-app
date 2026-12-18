@@ -1,6 +1,6 @@
 ---
 title: Components
-weight: 3
+weight: 4
 ---
 
 The codebase is split into three tiers:
@@ -26,6 +26,7 @@ The codebase is split into three tiers:
 - [OpenAPI]({{< relref "/docs/components/lib/openapi.md" >}}) — spec, Scalar docs and the protection gate.
 - [Static server]({{< relref "/docs/components/lib/static-server.md" >}}) — static files with SPA fallback.
 - [Dev proxy]({{< relref "/docs/components/lib/dev-proxy.md" >}}) — reverse proxy to a frontend dev server.
+- [Uploads]({{< relref "/docs/components/lib/uploads.md" >}}) — optional file upload service, storage contract and routes.
 
 ## Frontend
 

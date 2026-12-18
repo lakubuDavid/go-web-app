@@ -9,6 +9,7 @@ reusable middlewares, and a no-build Alpine.js SPA. It ships with a runnable
 car marketplace demo that doubles as a reference for the scaffolding scripts.
 
 {{< cards >}}
+  {{< card link="docs/tutorial/" title="Tutorial" subtitle="Step-by-step build of the car marketplace with code, outputs and diagrams" icon="academic-cap" >}}
   {{< card link="docs/overview/" title="Overview" subtitle="Stack, architecture, feature matrix and what is not included" icon="book-open" >}}
   {{< card link="docs/components/" title="Components" subtitle="Core app, lib packages, frontend and tooling" icon="cube" >}}
   {{< card link="docs/routes/" title="Routes" subtitle="Auth, cars and system HTTP endpoints" icon="switch-horizontal" >}}
