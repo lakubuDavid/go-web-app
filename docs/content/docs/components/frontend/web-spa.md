@@ -1,9 +1,15 @@
 ---
-title: Web SPA
-weight: 1
+title: "Example: Alpine.js SPA"
+weight: 2
 ---
 
-The template frontend is a single-page car marketplace with no build step.
+> [!IMPORTANT]
+> This page documents the **shipped example frontend only**. The Alpine.js
+> car marketplace in `web/` is demo code, not a boilerplate feature: replace
+> it with React, Vue, Svelte, SSR or any other client. See
+> [Examples]({{< relref "/docs/components/frontend/examples.md" >}}).
+
+The example frontend is a single-page car marketplace with no build step.
 Files: `web/index.html`, `web/app.css`, `web/app.js`, served by
 `lib.WithStaticServer` at `/`.
 
@@ -59,4 +65,9 @@ in again.
   check before smooth scrolling.
 - States covered: loading, empty, error, signed-out, signed-in.
 
-Required in template: yes. No env or Go config; served as-is from `./web`.
+Example only: this Alpine SPA is the reference frontend wired in `cmd/api`
+for the demo. It is not required by the boilerplate, has no env or Go config,
+and is served as-is from `./web`. Alternatives:
+[React]({{< relref "/docs/components/frontend/react.md" >}}),
+[Vue]({{< relref "/docs/components/frontend/vue.md" >}}),
+[server-side rendering]({{< relref "/docs/components/frontend/ssr.md" >}}).

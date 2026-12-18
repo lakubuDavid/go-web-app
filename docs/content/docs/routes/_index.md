@@ -7,10 +7,10 @@ HTTP surface of the template app.
 
 | Group | Page | Base paths |
 |---|---|---|
-| Auth | [auth.md]({{< relref "/docs/routes/auth.md" >}}) | `/auth/*` |
-| Cars | [cars.md]({{< relref "/docs/routes/cars.md" >}}) | `/api/cars*` |
-| Uploads | [uploads.md]({{< relref "/docs/routes/uploads.md" >}}) | `/api/uploads`, `/uploads/{name}` (opt-in) |
-| System | [system.md]({{< relref "/docs/routes/system.md" >}}) | `/docs`, `/openapi*`, `/schemas/*`, `/` (SPA) |
+| Auth | [auth]({{< relref "/docs/routes/auth.md" >}}) | `/auth/*` |
+| Cars | [cars]({{< relref "/docs/routes/cars.md" >}}) | `/api/cars*` |
+| Uploads | [uploads]({{< relref "/docs/routes/uploads.md" >}}) | `/api/uploads`, `/uploads/{name}` (opt-in) |
+| System | [system]({{< relref "/docs/routes/system.md" >}}) | `/docs`, `/openapi*`, `/schemas/*`, `/` (SPA) |
 
 Conventions shared by all routes:
 

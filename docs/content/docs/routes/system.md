@@ -35,4 +35,4 @@ Mounted at `/` by `lib.WithStaticServer` after API routes.
 | other | any path under `/` not matched by API routes | `405` problem+json with `Allow: GET, HEAD` |
 
 Static files are public; the SPA handles auth client-side through the auth API
-routes. See [components/frontend/web-spa.md]({{< relref "/docs/components/frontend/web-spa.md" >}}).
+routes. See [components/frontend/web-spa]({{< relref "/docs/components/frontend/web-spa.md" >}}).

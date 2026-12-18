@@ -88,7 +88,7 @@ app.Router.With(
 
 ## Configuration
 
-Env variables and defaults: [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md#logging" >}}),
+Env variables and defaults: [concepts/configuration]({{< relref "/docs/concepts/configuration.md#logging" >}}),
 [rate limit]({{< relref "/docs/concepts/configuration.md#rate-limit" >}}),
 [audit]({{< relref "/docs/concepts/configuration.md#audit" >}}),
 [cache]({{< relref "/docs/concepts/configuration.md#cache" >}}). Go config structs:

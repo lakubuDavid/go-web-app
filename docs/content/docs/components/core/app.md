@@ -93,7 +93,7 @@ Wiring lives in `cmd/api/main.go`:
     dev server).
 11. `a.Run()`.
 
-See [concepts/architecture.md]({{< relref "/docs/concepts/architecture.md" >}}) for why wiring
+See [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) for why wiring
 lives in `cmd` and
-[concepts/request-lifecycle.md]({{< relref "/docs/concepts/request-lifecycle.md" >}}) for what
+[concepts/request-lifecycle]({{< relref "/docs/concepts/request-lifecycle.md" >}}) for what
 happens per request.

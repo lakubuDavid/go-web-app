@@ -61,6 +61,6 @@ gitignored.
   database when switching drivers (`INTEGER`, `TEXT`, `TIMESTAMP` work for
   SQLite and Postgres; verify for others).
 - Queries in app code use `?` placeholders; `lib/models` rebinds them to `$n`
-  for Postgres. See [how-to/switch-database.md]({{< relref "/docs/how-to/switch-database.md" >}}).
+  for Postgres. See [how-to/switch-database]({{< relref "/docs/how-to/switch-database.md" >}}).
 - Migrations are **not** run at application startup. Run them as a deploy step
   or release task.

@@ -1,9 +1,15 @@
 # go-web-app
 
 A Go web application boilerplate built around `chi` and `huma` (OpenAPI), with
-mise-managed tooling, goose migrations, session and JWT authentication, reusable
-middlewares, and a no-build Alpine.js SPA. It ships with a runnable car
-marketplace demo that doubles as a reference for the scaffolding scripts.
+mise-managed tooling, goose migrations, session and JWT authentication, and
+reusable middlewares. It ships with a runnable car marketplace **example**
+(including a no-build Alpine.js SPA) that demonstrates the boilerplate pieces.
+
+> The car marketplace under `internal/` and the Alpine.js app in `web/` are
+> worked examples, not required boilerplate features. Replace them with your
+> domain and your frontend of choice — React, Vue, Svelte, SSR (Go
+> templates/templ or a JS meta-framework), or no UI. See
+> `docs/content/docs/components/frontend/examples.md`.
 
 ## Stack
 
@@ -13,7 +19,7 @@ marketplace demo that doubles as a reference for the scaffolding scripts.
 - **Auth**: email/password accounts, argon2id hashes, opaque session cookies, JWT bearer tokens, email verification, password reset
 - **Middlewares**: request IDs, panic recovery, structured logging, audit events, rate limiting, response cache
 - **Server helpers**: reverse proxy for frontend dev servers and a static server with SPA fallback
-- **Frontend**: `web/` static SPA using Alpine.js and plain CSS (no build step)
+- **Frontend**: API-first — any client can consume the OpenAPI contract. Shipped example only: `web/` Alpine.js SPA (no build step); React/Vue/SSR are integration options, not included code
 - **Tooling**: `mise` (Go, goose, Air, usql, lefthook, gitleaks), `godotenv` for local env files, and a comment checker
 
 ## Quickstart
@@ -70,7 +76,7 @@ lib/                    reusable framework code (never imports internal)
   middlewares/          logging, audit, rate limit, cache
   models/               Querier helpers and dialect rebinding
 scripts/                scaffold and commentcheck developer tools
-web/                    static SPA served by the app
+web/                    EXAMPLE Alpine.js SPA served by the app (replaceable)
 RULES.md                architecture and coding rules
 ```
 
@@ -85,8 +91,15 @@ full list of `DATABASE_*`, `AUTH_*`, `OPENAPI_*`, `RATELIMIT_*`, `CACHE_*`,
 
 `RULES.md` documents the conventions in detail: `lib` vs `internal` boundaries,
 app composition, models, services, routes, OpenAPI, middlewares, auth, the
-template app, and the scaffolding workflow. Read it before adding new
+example app, and the scaffolding workflow. Read it before adding new
 features.
+
+The car marketplace (`internal/models/car.go`, `internal/services/car.go`,
+`internal/routes/car.go`, car migrations/seed) and the Alpine.js SPA in
+`web/` are examples demonstrating the boilerplate — not features to keep
+verbatim. Frontends are interchangeable clients of the API: Alpine (shipped
+example), React/Vue/Svelte SPAs, or SSR (Go `html/template`/templ view
+routes, or Next/Nuxt/SvelteKit/Astro against the API).
 
 ## Using this as a starting point
 

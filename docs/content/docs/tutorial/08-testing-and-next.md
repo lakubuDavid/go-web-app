@@ -123,7 +123,7 @@ flowchart TB
   C --> D[Step 4 · Huma CRUD /api/cars + /docs]
   D --> E[Step 5 · auth accounts + guards]
   E --> F[Step 6 · uploads API + /uploads]
-  F --> G[Step 7 · Alpine SPA]
+  F --> G[Step 7 · Example Alpine SPA]
   G --> H[Step 8 · tests + scaffold]
 ```
 
@@ -134,6 +134,7 @@ flowchart TB
 | Every environment variable and default | [configuration]({{< relref "/docs/concepts/configuration.md" >}}) |
 | How sessions, JWTs and passwords work | [auth model]({{< relref "/docs/concepts/auth-model.md" >}}) |
 | How requests pass through middleware | [request lifecycle]({{< relref "/docs/concepts/request-lifecycle.md" >}}) |
+| Which frontend fits (Alpine example, React, Vue, SSR) | [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) |
 
 Back to the [tutorial overview]({{< relref "/docs/tutorial/_index.md" >}}) or explore the
 [how-to guides]({{< relref "/docs/how-to/_index.md" >}}).

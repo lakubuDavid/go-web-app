@@ -35,4 +35,4 @@ if errors.Is(err, models.ErrCarNotFound) { /* 404 */ }
 ```
 
 The template car model is documented in
-[routes/cars.md]({{< relref "/docs/routes/cars.md" >}}).
+[routes/cars]({{< relref "/docs/routes/cars.md" >}}).

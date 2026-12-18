@@ -60,4 +60,4 @@ For chi routes use `auth.RequireAuth(a.Auth, a.Log)` on a route group or via
 
 See the endpoint reference in [routes/]({{< relref "/docs/routes/_index.md" >}}) and
 the scaffolded route template in
-[components/tooling/scaffold.md]({{< relref "/docs/components/tooling/scaffold.md" >}}).
+[components/tooling/scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}).

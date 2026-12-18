@@ -62,7 +62,7 @@ The full build-along guide is the [tutorial]({{< relref "/docs/tutorial/_index.m
 mise run hooks       # installs lefthook pre-commit and pre-push hooks
 ```
 
-See [components/tooling/mise.md]({{< relref "/docs/components/tooling/mise.md" >}}).
+See [components/tooling/mise]({{< relref "/docs/components/tooling/mise.md" >}}).
 
 ## Using the boilerplate for a new project
 
@@ -74,4 +74,4 @@ See [components/tooling/mise.md]({{< relref "/docs/components/tooling/mise.md" >
   (`cmd/`, `internal/`, `lib/`, `scripts/`).
 
 Config knobs are explained in
-[concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}).
+[concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}).

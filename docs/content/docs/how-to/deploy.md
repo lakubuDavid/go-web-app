@@ -50,7 +50,7 @@ Notes:
   documentation.
 - The default email sender logs messages. Plug a real sender before enabling
   verification or reset in production (see
-  [plug-an-email-sender.md]({{< relref "/docs/how-to/plug-an-email-sender.md" >}})).
+  [plug-an-email-sender]({{< relref "/docs/how-to/plug-an-email-sender.md" >}})).
 
 ## 2. Image
 
@@ -103,5 +103,5 @@ same route table. To serve the web app and docs on separate subdomains:
 Koyeb provisions TLS automatically once DNS validates. Apex domains are not
 supported directly; redirect them to a subdomain at the DNS provider.
 
-See also [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}) for every
+See also [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) for every
 variable and default.

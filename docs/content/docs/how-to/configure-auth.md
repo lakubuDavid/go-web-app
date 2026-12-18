@@ -4,7 +4,7 @@ weight: 4
 ---
 
 All variables are listed with defaults in
-[concepts/configuration.md]({{< relref "/docs/concepts/configuration.md#auth" >}}); this guide
+[concepts/configuration]({{< relref "/docs/concepts/configuration.md#auth" >}}); this guide
 covers the common changes.
 
 ## Secret (HS256, default)
@@ -83,10 +83,10 @@ Middlewares: huma.Middlewares{
 ```
 
 No template route uses role guards; see
-[concepts/auth-model.md]({{< relref "/docs/concepts/auth-model.md#guards" >}}).
+[concepts/auth-model]({{< relref "/docs/concepts/auth-model.md#guards" >}}).
 
 ## Email delivery
 
 The default `LogSender` logs verification and reset links, which is enough
 for local development. For real delivery see
-[plug-an-email-sender.md]({{< relref "/docs/how-to/plug-an-email-sender.md" >}}).
+[plug-an-email-sender]({{< relref "/docs/how-to/plug-an-email-sender.md" >}}).

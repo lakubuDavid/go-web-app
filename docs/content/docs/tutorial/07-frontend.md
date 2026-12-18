@@ -1,10 +1,20 @@
 ---
-title: "7. Alpine.js SPA"
+title: "7. Example: Alpine.js SPA"
 weight: 7
 ---
 
-**Goal:** see how `web/` turns the API into a working marketplace without a
-build step, and verify the browser flows.
+**Goal:** see how the shipped example `web/` turns the API into a working
+marketplace without a build step, and verify the browser flows.
+
+> [!IMPORTANT]
+> This step is the **example frontend**, not a boilerplate requirement. The
+> Alpine.js SPA can be deleted and replaced with
+> [React]({{< relref "/docs/components/frontend/react.md" >}}),
+> [Vue]({{< relref "/docs/components/frontend/vue.md" >}}), Svelte, or
+> [server-side rendering]({{< relref "/docs/components/frontend/ssr.md" >}})
+> without changing steps 1–6. See
+> [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}})
+> for the comparison.
 
 **Files:** `web/index.html`, `web/app.js`, `web/app.css`,
 `lib/static.go`.
@@ -35,9 +45,14 @@ through to the static handler:
 
 The page loads [Alpine.js](https://alpinejs.dev/) 3.14 from jsDelivr, plus
 `/app.css` and `/app.js`. There is no `node_modules`, no bundler, and nothing
-to build. Choose a Vite/React or Vue setup later? Use
-`lib.WithProxy(app.Router, ...)` in development instead of the static server
-(see [dev proxy]({{< relref "/docs/components/lib/dev-proxy.md" >}})).
+to build. Prefer React, Vue, or SSR? Keep the API wiring and swap this mount:
+`lib.WithProxy(app.Router, ...)` for a Vite dev server in development, a
+built `dist/` directory via `lib.WithStaticServer` in production, or
+`RegisterViewRoutes` handlers for Go-rendered pages (see
+[dev proxy]({{< relref "/docs/components/lib/dev-proxy.md" >}}),
+[React]({{< relref "/docs/components/frontend/react.md" >}}),
+[Vue]({{< relref "/docs/components/frontend/vue.md" >}}) and
+[SSR]({{< relref "/docs/components/frontend/ssr.md" >}})).
 
 ## One component, all state
 

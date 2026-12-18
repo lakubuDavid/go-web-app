@@ -6,10 +6,18 @@ cascade:
     reversePagination: false
 ---
 
-The template ships with a working car-selling app: a seeded SQLite database,
-a JSON API for listings, account and session auth, optional photo uploads, and
-an Alpine.js single-page frontend. This tutorial takes you through it layer by
-layer, in the order you would build it.
+The template ships with a working car-selling **example app**: a seeded
+SQLite database, a JSON API for listings, account and session auth, optional
+photo uploads, and an Alpine.js single-page frontend. This tutorial takes you
+through that example layer by layer, in the order you would build it.
+
+> [!IMPORTANT]
+> The car marketplace, its seed data and the Alpine.js SPA are **worked
+> examples, not boilerplate features**. The boilerplate is the Go `lib`
+> packages, the composition pattern in `cmd/api`, and the API/OpenAPI
+> contract. Keep steps 1–6 for the Go layers, then replace step 7 with
+> React, Vue, Svelte, SSR, or your own client — see
+> [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}).
 
 Each step follows the same rhythm: the goal, the files involved, the code that
 matters, a **Check** command, and **What to expect** when it works. Every
@@ -21,7 +29,7 @@ the stack table below.
 > while reading each file. Prefer typing a step from scratch? The same snippets
 > let you rebuild the app in a fresh copy of the boilerplate.
 
-## What you will build
+## What the example builds
 
 A marketplace where visitors can browse and search cars, sign in, publish a
 listing with a photo, and edit or delete their own listings.
@@ -30,7 +38,7 @@ listing with a photo, and edit or delete their own listings.
 - Authenticated writes: `POST /api/cars`, `PUT /api/cars/{id}`, `DELETE /api/cars/{id}`
 - Accounts: sign-up, sign-in, sign-out, session lookup, email verification, password reset, bearer tokens
 - Photos: `POST /api/uploads`, served from `/uploads/{name}`
-- SPA: `web/index.html`, `web/app.css`, `web/app.js` served at `/`
+- Example SPA: `web/index.html`, `web/app.css`, `web/app.js` served at `/` (Alpine.js; replaceable)
 - API docs: Scalar UI at `/docs`, OpenAPI at `/openapi.json`
 
 ## Prerequisites
@@ -48,7 +56,9 @@ build tools are needed.
 
 ## The stack
 
-Every library used by the template, and what it does here:
+Every library used by the boilerplate or its example app, and what it does
+here. Rows marked *(example)* are demo frontend code, not boilerplate
+features:
 
 | Library / tool | Role in the app | Source |
 |---|---|---|
@@ -66,19 +76,28 @@ Every library used by the template, and what it does here:
 | [golang-jwt](https://github.com/golang-jwt/jwt) | HS256 / EdDSA access tokens | [jwt.io](https://jwt.io/introduction) |
 | [google/uuid](https://github.com/google/uuid) | UUIDv7 identifiers for listings, users, uploads | [package docs](https://pkg.go.dev/github.com/google/uuid) |
 | [godotenv](https://github.com/joho/godotenv) | Loads `.env.local` then `.env` | [package docs](https://pkg.go.dev/github.com/joho/godotenv) |
-| [Alpine.js](https://alpinejs.dev/) | SPA interactivity without a build step (loaded from CDN) | [alpinejs.dev](https://alpinejs.dev/start-here) |
+| [Alpine.js](https://alpinejs.dev/) *(example frontend only)* | Example SPA interactivity without a build step (loaded from CDN). Not part of the boilerplate; React/Vue/SSR can replace it | [alpinejs.dev](https://alpinejs.dev/start-here) |
 | [Air](https://github.com/air-verse/air) | Live reload for `mise run dev` | [air docs](https://github.com/air-verse/air#readme) |
 | [mise](https://mise.jdx.dev/) | Pins Go/goose/Air/lefthook/gitleaks/usql and defines tasks | [mise tasks](https://mise.jdx.dev/tasks/) |
 | [lefthook](https://lefthook.dev/) + [gitleaks](https://github.com/gitleaks/gitleaks) | Optional git hooks: formatting, comments, secret scan | [lefthook.dev](https://lefthook.dev/) |
 | [commentcheck](https://github.com/lakubuDavid/go-web-app/blob/main/scripts/commentcheck/main.go) | Flags unfinished task markers in comments and docs | [repo docs]({{< relref "/docs/components/tooling/commentcheck.md" >}}) |
 | [Hugo](https://gohugo.io/) + [Hextra](https://github.com/imfing/hextra) | The documentation site you are reading | [gohugo.io](https://gohugo.io/documentation/) |
 
+React, Vue, Svelte and SSR meta-frameworks are **not** used by the shipped
+example. They are documented alternatives against the same API:
+[React]({{< relref "/docs/components/frontend/react.md" >}}),
+[Vue]({{< relref "/docs/components/frontend/vue.md" >}}),
+[server-side rendering]({{< relref "/docs/components/frontend/ssr.md" >}})
+(including a Go `html/template` / `templ` `RegisterViewRoutes` base), and the
+full [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}})
+comparison.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
   subgraph browser["Browser"]
-    SPA["Alpine.js SPA<br/>web/index.html, app.js, app.css"]
+    SPA["Example: Alpine.js SPA<br/>web/index.html, app.js, app.css"]
     Scalar["Scalar API docs<br/>/docs"]
   end
 
@@ -104,8 +123,9 @@ flowchart LR
 Two boundaries keep this maintainable (see
 [architecture]({{< relref "/docs/concepts/architecture.md" >}})): `lib` holds reusable plumbing
 (auth, middlewares, OpenAPI, static server, proxy, uploads) and never imports
-`internal`; `internal` holds this project's models, services, routes and
-database. Wiring lives only in `cmd/api/main.go`.
+`internal`; `internal` holds the example project's models, services, routes
+and database (cars here are sample domain code). Wiring lives only in
+`cmd/api/main.go`.
 
 ## Design decisions at a glance
 
@@ -120,7 +140,7 @@ database. Wiring lives only in `cmd/api/main.go`.
 | Sessions and tokens | Opaque session cookie (hashed at rest) + short-lived JWT access token | Revocation is instant for browsers; native/CLI clients use stateless bearer tokens; refresh rotates the opaque token | JWT-only sessions cannot be revoked before expiry; cookie-only blocks API clients |
 | Uploads | Opt-in `lib/uploads` service with `Store` interface, local disk default | Feature stays off unless configured; content type is sniffed from bytes, never trusted from the client; storage can be swapped (S3/R2) | Storing base64 in the database bloats rows; unbounded uploads are a DoS risk |
 | Listings ownership | Any signed-in user can edit or delete any listing | Keeps the reference app small and focused on the HTTP/auth layers | Add an `owner_id` column and a service check for a real marketplace |
-| Frontend | Alpine.js from CDN, plain CSS, no build step | Zero toolchain; readable single-file state; fits the static server | Vite + framework SPA requires a build pipeline; use `lib.WithProxy` for that |
+| Frontend | *Example choice:* Alpine.js from CDN, plain CSS, no build step | Zero toolchain; readable single-file state; fits the static server | Replace the example with React/Vue/Svelte SPAs (Vite + `lib.WithProxy` in dev, `dist/` via static server in prod) or SSR — see [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) |
 | Configuration | Defaults → `.env` → `.env.local` → process env → code options; validated at startup | Invalid values fail immediately, not on first request; no surprise config sources | Per-variable lookups scatter validation and precedence |
 
 ## Steps
@@ -133,12 +153,18 @@ database. Wiring lives only in `cmd/api/main.go`.
 | [4. REST API & OpenAPI]({{< relref "/docs/tutorial/04-routes-and-openapi.md" >}}) | Expose validated CRUD operations and docs | `internal/routes/car.go`, `/docs` |
 | [5. Accounts & auth]({{< relref "/docs/tutorial/05-auth.md" >}}) | Sign up, sign in, cookies, bearer tokens, guards | `lib/auth/` |
 | [6. Photo uploads]({{< relref "/docs/tutorial/06-uploads.md" >}}) | Enable uploads and attach images to listings | `lib/uploads/`, `lib/config.go` |
-| [7. Alpine.js SPA]({{< relref "/docs/tutorial/07-frontend.md" >}}) | Drive the UI against the API | `web/index.html`, `web/app.js`, `web/app.css` |
+| [7. Example: Alpine.js SPA]({{< relref "/docs/tutorial/07-frontend.md" >}}) | Drive the UI against the API with the shipped Alpine example (replaceable) | `web/index.html`, `web/app.js`, `web/app.css` |
 | [8. Test & extend]({{< relref "/docs/tutorial/08-testing-and-next.md" >}}) | Run tests, scaffold a resource, prepare to deploy | `*_test.go`, `scripts/scaffold/` |
+
+Prefer [React]({{< relref "/docs/components/frontend/react.md" >}}),
+[Vue]({{< relref "/docs/components/frontend/vue.md" >}}), or
+[server-side rendering]({{< relref "/docs/components/frontend/ssr.md" >}})
+(Go `html/template` / `templ` via `RegisterViewRoutes`, Next, Nuxt,
+SvelteKit, Astro)? Steps 1–6 are unchanged — replace only step 7's frontend.
 
 ```mermaid
 flowchart LR
-  S1["1 · Run"] --> S2["2 · Models"] --> S3["3 · Services"] --> S4["4 · API"] --> S5["5 · Auth"] --> S6["6 · Uploads"] --> S7["7 · SPA"] --> S8["8 · Test & extend"]
+  S1["1 · Run"] --> S2["2 · Models"] --> S3["3 · Services"] --> S4["4 · API"] --> S5["5 · Auth"] --> S6["6 · Uploads"] --> S7["7 · Example SPA"] --> S8["8 · Test & extend"]
 ```
 
 ## About this tutorial

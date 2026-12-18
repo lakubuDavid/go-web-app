@@ -4,9 +4,12 @@ weight: 2
 ---
 
 `go-web-app` is a Go web application boilerplate built around `chi` (router),
-`huma` v2 (OpenAPI-first API layer), `database/sql`, `goose` migrations and a
-no-build Alpine.js SPA. It ships with a runnable car-marketplace demo that
-exercises every built-in piece.
+`huma` v2 (OpenAPI-first API layer), `database/sql` and `goose` migrations. It
+ships with a runnable car-marketplace **example** — including a no-build
+Alpine.js SPA — that exercises the boilerplate pieces. The example app and
+its frontend are not boilerplate features: replace the car domain and `web/`
+with your own code (React, Vue, SSR, or no UI). See
+[Examples]({{< relref "/docs/components/frontend/examples.md" >}}).
 
 ## Stack
 
@@ -19,7 +22,7 @@ exercises every built-in piece.
 | Auth | email/password, argon2id, opaque session cookie, JWT bearer tokens, email verification, password reset |
 | Middlewares | request IDs, structured request log, panic recovery, rate limit, audit, response cache |
 | Uploads | opt-in image upload service (`lib/uploads`): multipart `POST /api/uploads`, streaming `GET /uploads/{name}`, local store, size/type limits |
-| Frontend | `web/`: plain HTML/CSS + Alpine.js from CDN, no build step (catalog, search, auth forms, photo upload, edit/delete) |
+| Frontend | Boilerplate is API-first/OAS-first. Shipped **example**: `web/` Alpine.js SPA (no build step). React/Vue/SSR are documented integration options, not included code |
 | Tooling | `mise` tasks/tooling (Go, goose, Air, usql, lefthook, gitleaks), comment checker, scaffold generator |
 
 ## Architecture at a glance
@@ -38,19 +41,21 @@ cmd/api/main.go                    composition root: config, wiring, routes, sta
        ├─ lib/uploads              opt-in upload service, LocalStore, Huma routes
        ├─ lib/static.go            static/SPA server
        └─ lib/proxy.go             dev reverse proxy
-web/                               static SPA served at / (catalog, auth, photo upload)
+web/                               EXAMPLE Alpine SPA (replaceable; catalog, auth, photo upload)
 data/                              local DB and uploads (gitignored)
 scripts/                           scaffold and commentcheck developer tools
 ```
 
-See [concepts/architecture.md]({{< relref "/docs/concepts/architecture.md" >}}) for the dependency
+See [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) for the dependency
 rules and direction of imports.
 
 ## Feature matrix
 
 Status legend: **Required** = always on; **Opt-out** = on by default, can be
 disabled; **Opt-in** = off by default, can be enabled; **Not included** = no
-implementation. See the [README legend]({{< relref "/docs/_index.md#status-legend" >}}).
+implementation; **Example only** = shipped demo/reference code (car app,
+Alpine SPA) that is safe to delete or replace and is not a boilerplate
+feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}}).
 
 ### Core runtime
 
@@ -63,9 +68,11 @@ implementation. See the [README legend]({{< relref "/docs/_index.md#status-legen
 | Database connection + pool | Required | yes (`DB_DRIVER`, `DATABASE_URL`, `DB_DSN`, `DB_MAX_*`) | yes (`DatabaseConfig`, `WithDatabase`) | Empty driver fails startup; ping timeout 10s |
 | Migrations (goose) | Required operationally | yes (`GOOSE_DRIVER`, `GOOSE_DBSTRING` for mise/goose) | no | Not run at app startup; use `mise run db:up` / `db:down` / `db:status` |
 | Seed data | Opt-in | uses `DATABASE_URL` | no | `mise run db:seed`; SQLite-idempotent seed for demo cars and demo account |
-| Static file / SPA server | Required in template | no | yes (`StaticServerOptions` in code) | Wired unconditionally in `cmd/api`; `./web`, `IsSPA: true` |
-| Frontend SPA (`web/`) | Required in template | no | no | Served at `/`; no build step |
+| Static file / SPA server | Required helper | no | yes (`StaticServerOptions` in code) | Generic helper; the example wiring mounts `./web` with `IsSPA: true` in `cmd/api` |
+| Example Alpine SPA (`web/`) | Example only | no | no | Shipped demo frontend: served at `/`, no build step. Replace with React/Vue/SSR/any client — not a boilerplate feature |
 | Dev reverse proxy | Opt-in (library) | no | yes (`ProxyOptions`) | Not wired in `cmd/api`; call `lib.WithProxy` in code when using Vite or similar |
+| React / Vue / Svelte SPAs | Not included | no | no | Documented integration paths (Vite dev proxy or `dist/` via static server); no source shipped |
+| SSR views (Go template/templ, Next, Nuxt, SvelteKit, Astro) | Not included | no | no | Documented around a `RegisterViewRoutes` base pattern; no view code shipped |
 | File uploads (`lib/uploads`) | Opt-in | yes (`UPLOADS_ENABLED`, `UPLOADS_*`) | yes (`uploads.Config`, `WithUploads`) | Off by default; when enabled registers `POST /api/uploads` and `GET /uploads/{name}`, stores under `./data/uploads`, sniffs content type, 10 MiB limit |
 | Listing photos | Opt-in (via uploads) | uses `UPLOADS_*` | yes (`imageUrl` field) | `cars.image_url` column (`00002_car_images.sql`); SPA uploads and sets `imageUrl` |
 
@@ -137,7 +144,9 @@ These are deliberately absent or only provided as interfaces:
 | Admin UI / user management endpoints | Not included; guards and model helpers exist |
 | Session purge scheduler | Not included; call `PurgeExpiredSessions` from your own job |
 | Automatic migrations at startup | Not included; run goose as a separate step/task |
-| Frontend bundler / build pipeline | Not included; `web/` is plain files and CDN Alpine.js |
+| Frontend bundler / build pipeline | Not included; the shipped Alpine example is plain files + CDN. React/Vue/Svelte builds are your project code |
+| React, Vue, Svelte, Next, Nuxt, SvelteKit or Astro apps | Not included; see [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) |
+| Go `html/template` / templ view routes | Not included; use the documented `RegisterViewRoutes` pattern in project code |
 | User profile tables | Not included; extend via `users.metadata` JSON or a project-owned table |
 | Listing ownership enforcement | Not included; any signed-in user can update or delete any listing |
 | Object storage for uploads (S3/R2/GCS) | Not included; `uploads.Store` interface ships with `LocalStore` only |
@@ -145,10 +154,10 @@ These are deliberately absent or only provided as interfaces:
 
 ## Reading order
 
-0. [tutorial/]({{< relref "/docs/tutorial/_index.md" >}}) — build the car marketplace step by step.
-1. [concepts/architecture.md]({{< relref "/docs/concepts/architecture.md" >}}) — what belongs in
+0. [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) — build the worked example (car marketplace + Alpine SPA) step by step; the car app is an example, not the boilerplate.
+1. [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) — what belongs in
    `lib` vs `internal` and how wiring flows.
-2. [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}) — precedence and the
+2. [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) — precedence and the
    full environment reference.
 3. [components/]({{< relref "/docs/components/_index.md" >}}) — what each package does.
 4. [routes/]({{< relref "/docs/routes/_index.md" >}}) — endpoints exposed by the template.

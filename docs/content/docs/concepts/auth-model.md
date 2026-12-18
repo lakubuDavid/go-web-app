@@ -4,8 +4,8 @@ weight: 4
 ---
 
 Everything is implemented in `lib/auth`. See
-[components/lib/auth.md]({{< relref "/docs/components/lib/auth.md" >}}) for file-level details and
-[concepts/configuration.md]({{< relref "/docs/concepts/configuration.md#auth" >}}) for every knob.
+[components/lib/auth]({{< relref "/docs/components/lib/auth.md" >}}) for file-level details and
+[concepts/configuration]({{< relref "/docs/concepts/configuration.md#auth" >}}) for every knob.
 
 ## Users
 
@@ -89,7 +89,7 @@ Two credentials are issued together when a session starts:
 `LogSender` (default) logs to, subject and body, which makes verification and
 reset links visible in development logs. Plug SMTP/Resend with
 `auth.WithSender`; see
-[how-to/plug-an-email-sender.md]({{< relref "/docs/how-to/plug-an-email-sender.md" >}}).
+[how-to/plug-an-email-sender]({{< relref "/docs/how-to/plug-an-email-sender.md" >}}).
 
 ## Guards
 

@@ -24,7 +24,7 @@ password hashing, guards, Huma routes and embedded migrations.
 
 ## Configuration
 
-See [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md#auth" >}}) for every
+See [concepts/configuration]({{< relref "/docs/concepts/configuration.md#auth" >}}) for every
 `AUTH_*` variable and default. Key points:
 
 - `AUTH_SECRET` must be at least 32 bytes for `hs256`; `AUTH_JWT_ALG=eddsa`
@@ -60,7 +60,7 @@ Service options: `WithSigner`, `WithSender`, `WithClock`.
 - Password reset revokes all sessions for the user.
 
 Full flow details are in
-[concepts/auth-model.md]({{< relref "/docs/concepts/auth-model.md" >}}).
+[concepts/auth-model]({{< relref "/docs/concepts/auth-model.md" >}}).
 
 ## Guards and context
 

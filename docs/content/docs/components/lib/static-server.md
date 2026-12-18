@@ -33,6 +33,9 @@ Behavior:
 - No built-in auth, compression or cache headers; put it behind a proxy/CDN or
   add wrapping handlers if needed.
 
-Required in template: yes, wired unconditionally in `cmd/api` with
-`Root: "/"`, `TargetPath: "./web"`, `IsSPA: true` (config-backed through the Go
-options struct, no env variable).
+Required in template: the example wiring mounts the shipped Alpine demo
+unconditionally with `Root: "/"`, `TargetPath: "./web"`, `IsSPA: true`
+(config-backed through the Go options struct, no env variable). The helper
+itself is generic boilerplate — point `TargetPath` at any built frontend
+directory (`web/`, `web-react/dist`, `web-vue/dist`, …) or skip it for SSR
+view routes and separate static hosting.

@@ -4,7 +4,7 @@ weight: 2
 ---
 
 Uses the scaffold generator; see
-[components/tooling/scaffold.md]({{< relref "/docs/components/tooling/scaffold.md" >}}) for flag
+[components/tooling/scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}) for flag
 details.
 
 ## 1. Generate
@@ -101,7 +101,7 @@ mise run db:up
 
 - The generated model uses `?` placeholders; on Postgres wrap the querier with
   `libmodels.WithDialect(s.db, libmodels.DialectDollar)` in the service
-  methods (see [switch-database.md]({{< relref "/docs/how-to/switch-database.md" >}})).
+  methods (see [switch-database]({{< relref "/docs/how-to/switch-database.md" >}})).
 - Services stay free of HTTP types; add business rules in the service, not in
   the route handler.
 - Add audit events for important actions via `a.Auditor.Record(ctx, ...)` from

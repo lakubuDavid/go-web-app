@@ -32,6 +32,9 @@ pages:
   (or by calling the library helper).
 - **Not included** — no built-in implementation; an interface or extension
   point may exist.
+- **Example only** — shipped demo/reference code (the car marketplace and its
+  Alpine.js SPA). Useful to run and copy from, but safe to delete or replace;
+  not a boilerplate feature.
 
 "Env-backed" means an environment variable is read for it. "Config-backed"
 means the value lives on a Go config struct (`lib.Config` or a package config)
@@ -44,7 +47,7 @@ or is set in code through a `With*` option. Most features are both; a few
 - Group `_index.md` pages are indexes; they should stay short and carry a
   `weight` to order the sidebar.
 - Keep facts in one place: environment variables live in
-  [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}); component pages link
+  [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}); component pages link
   to it instead of copying the tables.
 - Docs do not claim behavior the code does not have. If a feature is library
   only and not wired in `cmd/api`, say so explicitly.
@@ -55,6 +58,6 @@ or is set in code through a `With*` option. Most features are both; a few
 
 - Routes changed → update [routes/]({{< relref "/docs/routes/_index.md" >}}).
 - Config field or env var changed → update
-  [concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}) and the feature matrix.
+  [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) and the feature matrix.
 - New `lib` package or helper → add a page under `components/lib/` and link it
   from `content/docs/components/_index.md`.

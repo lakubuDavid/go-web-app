@@ -7,9 +7,9 @@ The codebase is split into three tiers:
 
 | Group | Path | Purpose |
 |---|---|---|
-| [Core]({{< relref "/docs/components/core/app.md" >}}) | `cmd/`, `internal/` | Project-specific wiring and the template app |
+| [Core]({{< relref "/docs/components/core/app.md" >}}) | `cmd/`, `internal/` | Project-specific wiring; the car domain here is an example |
 | [lib]({{< relref "/docs/components/lib/auth.md" >}}) | `lib/` | Reusable plumbing that never imports `internal` |
-| [Frontend]({{< relref "/docs/components/frontend/web-spa.md" >}}) | `web/` | No-build Alpine.js SPA |
+| [Frontend]({{< relref "/docs/components/frontend/examples.md" >}}) | `web/` + your UI | Example frontends (Alpine shipped; React/Vue/SSR documented, not included) |
 | [Tooling]({{< relref "/docs/components/tooling/mise.md" >}}) | `scripts/`, `mise.toml`, hooks | Developer commands and generators |
 
 ## Core
@@ -30,7 +30,15 @@ The codebase is split into three tiers:
 
 ## Frontend
 
-- [Web SPA]({{< relref "/docs/components/frontend/web-spa.md" >}}) — Alpine.js page, routes and API usage.
+The boilerplate is API-first; frontends are examples/clients, not core
+features. See [Examples]({{< relref "/docs/components/frontend/examples.md" >}})
+for what to keep vs replace.
+
+- [Examples]({{< relref "/docs/components/frontend/examples.md" >}}) — boilerplate vs demo app and the frontend decision flow.
+- [Example: Alpine.js SPA]({{< relref "/docs/components/frontend/web-spa.md" >}}) — shipped `web/` page, routes and API usage.
+- [Example: React SPA]({{< relref "/docs/components/frontend/react.md" >}}) — React + Vite via dev proxy or built `dist/` (not included).
+- [Example: Vue SPA]({{< relref "/docs/components/frontend/vue.md" >}}) — Vue 3 + Vite via dev proxy or built `dist/` (not included).
+- [Server-side rendering]({{< relref "/docs/components/frontend/ssr.md" >}}) — Go `html/template` and `templ` with a `RegisterViewRoutes` base, plus Next/Nuxt/SvelteKit/Astro (not included).
 
 ## Tooling
 

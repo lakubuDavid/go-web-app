@@ -38,6 +38,8 @@ menu:
         type: search
 
 params:
+  # Show a small arrow icon after external links.
+  externalLinkDecoration: true
   page:
     width: full
   navbar:
