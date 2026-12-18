@@ -1,0 +1,70 @@
+---
+title: Getting started
+weight: 1
+---
+
+## 1. Environment file
+
+```sh
+cp .env.example .env.local     # or: cp .env.example .env
+```
+
+`.env.local` is not committed and wins over `.env`; real process environment
+variables win over both. The example file sets SQLite (`DB_DRIVER=sqlite`,
+`DATABASE_URL=./app.db`), goose (`GOOSE_DRIVER=sqlite3`,
+`GOOSE_DBSTRING=./app.db`), `AUTH_SECRET` (development value — replace before
+deploying), `OPENAPI` defaults and `CACHE_ENABLED=true`.
+
+## 2. Tools
+
+```sh
+mise install
+```
+
+Installs Go, goose, lefthook, gitleaks, usql.
+
+## 3. Migrations and seed
+
+```sh
+mise run db:up       # auth migrations, then project migrations (cars)
+mise run db:seed     # optional: demo listings + demo account
+```
+
+`app.db` is created in the repo root.
+
+## 4. Run
+
+```sh
+go run ./cmd/api
+```
+
+| URL | What |
+|---|---|
+| http://127.0.0.1:8080/ | Car marketplace SPA |
+| http://127.0.0.1:8080/docs | Scalar API docs (OpenAPI) |
+| http://127.0.0.1:8080/openapi.json | OpenAPI document |
+| http://127.0.0.1:8080/auth/session | Current user (or `401`) |
+| http://127.0.0.1:8080/api/cars | Car listings JSON |
+
+Demo account from the seed: `seller@example.com` / `correct horse battery
+staple`.
+
+## 5. Optional hooks
+
+```sh
+mise run hooks       # installs lefthook pre-commit and pre-push hooks
+```
+
+See [components/tooling/mise.md]({{< relref "/docs/components/tooling/mise.md" >}}).
+
+## Using the boilerplate for a new project
+
+- GitHub template: `gh repo create my-app --template lakubuDavid/go-web-app --private --clone`.
+- Local `soop` scaffolder: `soop new go-web-app` clones, strips `.git`,
+  rewrites the Go module path and starts a fresh repo.
+- Plain clone: delete `.git`, run `git init`, then replace the module path in
+  `go.mod` (currently `go.lakubudavid.me/go-web-app`) and all imports
+  (`cmd/`, `internal/`, `lib/`, `scripts/`).
+
+Config knobs are explained in
+[concepts/configuration.md]({{< relref "/docs/concepts/configuration.md" >}}).

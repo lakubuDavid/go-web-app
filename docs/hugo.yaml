@@ -1,0 +1,58 @@
+# Hugo site configuration for the go-web-app docs (Hextra theme).
+# Docs content lives in content/docs; published to GitHub Pages by
+# .github/workflows/docs.yaml.
+baseURL: "https://demo-boilerplate.example.com/"
+languageCode: en-us
+title: go-web-app
+enableGitInfo: true
+
+module:
+  imports:
+    - path: github.com/imfing/hextra
+
+markup:
+  # Allow raw HTML in markdown (needed for inline HTML comments/markup).
+  goldmark:
+    renderer:
+      unsafe: true
+  highlight:
+    noClasses: false
+
+disableKinds:
+  - taxonomy
+  - term
+
+menu:
+  main:
+    - name: Docs
+      pageRef: /docs
+      weight: 1
+    - name: GitHub
+      url: https://github.com/lakubudavid/go-web-app
+      weight: 2
+      params:
+        icon: github
+    - name: Search
+      weight: 3
+      params:
+        type: search
+
+params:
+  navbar:
+    displayTitle: true
+    displayLogo: false
+  footer:
+    displayCopyright: false
+    displayPoweredBy: true
+  theme:
+    default: system
+    displayToggle: true
+  search:
+    enable: true
+    type: flexsearch
+    flexsearch:
+      index: content
+      tokenize: forward
+  editURL:
+    enable: true
+    base: "https://github.com/lakubudavid/go-web-app/edit/main/docs/content"

@@ -1,0 +1,177 @@
+---
+title: Configuration
+weight: 2
+---
+
+## Precedence
+
+Highest to lowest:
+
+1. **Code options** — `lib.WithName`, `WithDatabase`, `WithAuth`,
+   `WithOpenAPI`, `WithRateLimit`, `WithCache`, `WithLogging`, `WithAudit`
+   passed to `lib.ConfigFromEnv(...)`.
+2. **Process environment variables**.
+3. **`.env.local`** (not committed; loaded first by `cmd/api`).
+4. **`.env`** (not committed; loaded second, does not override `.env.local`).
+5. **Defaults** — `DefaultConfig()`, `DefaultOpenAPIConfig()`,
+   `DefaultRateLimitConfig()`, `DefaultCacheConfig()`, `DefaultLoggingConfig()`,
+   `DefaultAuditConfig()`, `auth.DefaultConfig()`.
+
+`mise.toml` also loads `.env` and `.env.local` for tasks and goose. Existing
+process environment always wins over file values.
+
+## Validation
+
+- `lib.ConfigFromEnv` overlays environment (without validating each piece),
+  applies options, then calls `Config.Validate()` once.
+- Every section validates: auth, OpenAPI, rate limit, cache, audit. Invalid
+  values fail at startup, never on the first request.
+- `auth.OverlayEnv` deliberately skips validation so a code option can supply
+  required values (for example `AUTH_SECRET`) before the single final
+  validation.
+- `ConnectDatabase` fails on an empty driver name; `InitAuth` fails without a
+  logger or database; `SetupMiddlewares` fails without a logger.
+
+## Env reference
+
+### App
+
+| Variable | Default | Notes |
+|---|---|---|
+| `APP_NAME` | `app` | Used in Huma config and logger output (template `.env.example`: `car-listings`) |
+| `APP_VERSION` | `0.1.0` | API version |
+| `APP_ENV` | `development` | `development` = text slog handler, anything else = JSON |
+| `SERVICE_HOST` | `127.0.0.1` | Huma CLI host; `--host` flag overrides |
+| `SERVICE_PORT` | `8080` | Huma CLI port; `--port` flag overrides |
+
+### Database
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DB_DRIVER` | (empty) | Required; must match a blank-imported `database/sql` driver. Template: `sqlite` |
+| `DATABASE_URL` | falls back to `DB_DSN` | DSN passed to `sql.Open` |
+| `DB_MAX_OPEN_CONNS` | `25` | Applied when > 0 |
+| `DB_MAX_IDLE_CONNS` | `5` | Applied when > 0 |
+| `DB_CONN_MAX_LIFETIME` | `30m` | Duration, applied when > 0 |
+
+Database config is also on `DatabaseConfig` (`Driver`, `DSN`, `MaxOpenConns`,
+`MaxIdleConns`, `ConnMaxLifetime`) and `WithDatabase`.
+
+### OpenAPI
+
+| Variable | Default | Notes |
+|---|---|---|
+| `OPENAPI_ENABLED` | `true` | Enables `/docs`, `/openapi*`, `/schemas/*` |
+| `OPENAPI_PROTECTED` | `false` | Requires cookie/bearer auth on those paths |
+
+Also `OpenAPIConfig{Enabled, Protected}` and `WithOpenAPI`. `cmd/api` itself
+passes `WithOpenAPI(Enabled: true, Protected: false)`.
+
+### Auth
+
+| Variable | Default | Notes |
+|---|---|---|
+| `AUTH_BASE_URL` | `http://localhost:8080` | Base for links in emails |
+| `AUTH_AUDIENCE` | `web` | JWT `aud` claim |
+| `AUTH_JWT_ALG` | `hs256` | `hs256` or `eddsa` (`ed25519` accepted as alias) |
+| `AUTH_SECRET` | (empty) | Required for `hs256`; minimum 32 bytes |
+| `AUTH_JWT_KEY_FILE` | (empty) | Required for `eddsa`; PKCS#8 Ed25519 PEM path |
+| `AUTH_ACCESS_TTL` | `15m` | Must be positive |
+| `AUTH_SESSION_TTL` | `168h` | Must be positive |
+| `AUTH_COOKIE_NAME` | `session` | Required when cookie transport is enabled |
+| `AUTH_COOKIE_SECURE` | `false` | Set `true` in production HTTPS |
+| `AUTH_COOKIE_SAMESITE` | `lax` | `lax`, `strict`, `none` |
+| `AUTH_TRANSPORTS` | `cookie,bearer` | Comma list; at least one; values `cookie`, `bearer` |
+| `AUTH_PASSWORD_MIN` | `12` | Minimum 8 enforced by validation |
+| `AUTH_PASSWORD_MAX` | `128` | Must be >= min; longer inputs get SHA-256 normalized |
+| `AUTH_ARGON2_MEMORY` | `65536` | KiB |
+| `AUTH_ARGON2_TIME` | `3` | Iterations |
+| `AUTH_ARGON2_THREADS` | `2` | Parallelism |
+| `AUTH_LOCK_AFTER` | `5` | Consecutive failures; `0` disables lockout |
+| `AUTH_LOCK_FOR` | `15m` | Lock duration; negative rejected |
+| `AUTH_VERIFY_TTL` | `24h` | Verification token lifetime |
+| `AUTH_RESET_TTL` | `1h` | Reset token lifetime |
+| `AUTH_REQUIRE_VERIFIED` | `false` | Reject sign-in until verified; skips auto-login at sign-up |
+| `AUTH_AUTO_LOGIN` | `true` | Open a session at the end of sign-up |
+| `AUTH_DEFAULT_ROLE` | `user` | Must be non-empty |
+| `AUTH_DB_DIALECT` | (empty) | `question` or `dollar`; empty = detect from driver |
+
+All of these map to `auth.Config` fields (`BaseURL`, `Audience`,
+`JWTAlgorithm`, `Secret`, `JWTKeyFile`, `AccessTTL`, `SessionTTL`,
+`CookieName`, `CookieSecure`, `CookieSameSite`, `Transports`, `PasswordMin`,
+`PasswordMax`, `Argon2`, `LockAfter`, `LockFor`, `VerifyTTL`, `ResetTTL`,
+`RequireVerifiedEmail`, `AutoLogin`, `DefaultRole`, `Dialect`) and
+`WithAuth`.
+
+`Argon2.KeyLen` (default 32) has no env variable; it is set only in Go code
+through `auth.Config`.
+
+### Rate limit
+
+| Variable | Default | Notes |
+|---|---|---|
+| `RATELIMIT_ENABLED` | `true` | Global middleware toggle |
+| `RATELIMIT_STRATEGY` | `fixed` | `fixed`, `sliding`, `token` |
+| `RATELIMIT_LIMIT` | `300` | Must be positive |
+| `RATELIMIT_WINDOW` | `1m` | Must be positive |
+| `RATELIMIT_BURST` | `0` | Token bucket capacity; `0` = `Limit`; cannot be negative |
+| `RATELIMIT_KEY` | `ip` | `ip`, `user`, `route`, `ip+route` |
+| `RATELIMIT_TRUST_PROXY` | `false` | Use `X-Forwarded-For` / `X-Real-IP` |
+| `RATELIMIT_FAIL_OPEN` | `true` | Backend error allows request; `false` returns `503` |
+
+Config struct `RateLimitConfig` and `WithRateLimit`.
+
+### Cache
+
+| Variable | Default | Notes |
+|---|---|---|
+| `CACHE_ENABLED` | `false` | Library default off; template `.env.example` sets `true` |
+| `CACHE_TTL` | `30s` | Must be positive |
+| `CACHE_MAX_ENTRIES` | `1000` | Must be positive |
+| `CACHE_KEY` | `path` | `path` or `path+user` |
+| `CACHE_METHODS` | `GET,HEAD` | Only GET/HEAD accepted |
+| `CACHE_VARY` | (empty) | Comma list of request headers included in key |
+| `CACHE_MAX_BODY_BYTES` | `1048576` | Must be positive |
+
+Config struct `CacheConfig` and `WithCache`.
+
+### Logging
+
+| Variable | Default | Notes |
+|---|---|---|
+| `LOGGING_ENABLED` | `true` | Request log middleware |
+| `LOGGING_TRUST_PROXY` | `false` | Use forwarded IP in log lines |
+
+Config struct `LoggingConfig` (`Enabled`, `TrustProxy`,
+`Skip func(*http.Request) bool`) and `WithLogging`.
+
+### Audit
+
+| Variable | Default | Notes |
+|---|---|---|
+| `AUDIT_ENABLED` | `true` | Audit middleware |
+| `AUDIT_SINK` | `log` | `log` or `file` |
+| `AUDIT_FILE` | (empty) | Required when `AUDIT_SINK=file`; `.env.example` suggests `./audit.jsonl` |
+| `AUDIT_METHODS` | `POST,PUT,PATCH,DELETE` | Comma list of HTTP methods |
+| `AUDIT_TRUST_PROXY` | `false` | Use forwarded IP in audit events |
+
+Config struct `AuditConfig` (`Enabled`, `Methods`, `Sink`, `File`,
+`TrustProxy`, `Skip`) and `WithAudit`.
+
+### Tooling variables
+
+| Variable | Read by | Notes |
+|---|---|---|
+| `GOOSE_DRIVER`, `GOOSE_DBSTRING` | goose via mise tasks | `sqlite3` + `./app.db` in `.env.example` |
+| `COMMENTCHECK_CONFIG`, `COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`, `COMMENTCHECK_EXCLUDE`, `COMMENTCHECK_FAIL_ON` | comment checker / mise env | See [commentcheck]({{< relref "/docs/components/tooling/commentcheck.md" >}}) |
+
+## Code options example
+
+```go
+cfg, err := lib.ConfigFromEnv(
+    lib.WithOpenAPI(func(c *lib.OpenAPIConfig) { c.Protected = true }),
+    lib.WithRateLimit(func(c *middlewares.RateLimitConfig) { c.Limit = 50 }),
+)
+```
+
+Options run after environment overlay and before the single `Validate()` call.
