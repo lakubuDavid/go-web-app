@@ -152,6 +152,18 @@
                 <label for="car-description">Description</label>
                 <textarea id="car-description" x-model="carForm.description" rows="3" maxlength="2000"></textarea>
               </div>
+              <div class="field field-full">
+                <label for="car-image">Photo</label>
+                <input id="car-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" @change="uploadImage($event)" :disabled="uploadingImage">
+                <p class="hint">JPEG, PNG, WebP or GIF up to 10 MB.</p>
+                <p class="hint" x-show="uploadingImage" role="status">Uploading photo…</p>
+                <template x-if="carForm.imageUrl">
+                  <div class="image-preview">
+                    <img :src="carForm.imageUrl" alt="Listing preview">
+                    <button type="button" class="btn btn-secondary btn-small" @click="removeImage()">Remove photo</button>
+                  </div>
+                </template>
+              </div>
               <template x-if="formError">
                 <p class="alert alert-danger field-full" role="alert" x-text="formError"></p>
               </template>
@@ -184,6 +196,16 @@
           <div class="car-grid" x-show="!loading && filteredCars.length > 0">
             <template x-for="car in filteredCars" :key="car.id">
               <article class="car-card">
+                <template x-if="car.imageUrl">
+                  <div class="car-image-wrap">
+                    <img class="car-image" :src="car.imageUrl" :alt="'Photo of ' + car.make + ' ' + car.model" loading="lazy" @error="car.imageUrl = ''">
+                  </div>
+                </template>
+                <template x-if="!car.imageUrl">
+                  <div class="car-image-wrap car-image-placeholder" aria-hidden="true">
+                    <span x-text="car.make"></span>
+                  </div>
+                </template>
                 <header class="car-card-header">
                   <h3 x-text="car.make + ' ' + car.model"></h3>
                   <span class="price" x-text="formatPrice(car.price)"></span>

@@ -431,6 +431,48 @@ textarea::placeholder {
   box-shadow: var(--shadow-sm);
 }
 
+.car-image-wrap {
+  aspect-ratio: 16 / 10;
+  margin: calc(-1 * var(--space-1)) 0 var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+}
+
+.car-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.car-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-soft);
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.image-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.image-preview img {
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
 .car-card-header {
   display: flex;
   align-items: baseline;

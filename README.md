@@ -14,7 +14,7 @@ marketplace demo that doubles as a reference for the scaffolding scripts.
 - **Middlewares**: request IDs, panic recovery, structured logging, audit events, rate limiting, response cache
 - **Server helpers**: reverse proxy for frontend dev servers and a static server with SPA fallback
 - **Frontend**: `web/` static SPA using Alpine.js and plain CSS (no build step)
-- **Tooling**: `mise`, `lefthook`, `gitleaks`, and a comment checker
+- **Tooling**: `mise` (Go, goose, Air, usql, lefthook, gitleaks), `godotenv` for local env files, and a comment checker
 
 ## Quickstart
 
@@ -23,7 +23,8 @@ cp .env.example .env
 mise install
 mise run hooks        # optional: installs lefthook git hooks
 mise run db:up
-go run ./cmd/api
+mise run db:seed
+mise run dev        # optional: Air live reload, or run `go run ./cmd/api`
 ```
 
 The server listens on `http://127.0.0.1:8080` by default. OpenAPI docs are at
@@ -40,6 +41,7 @@ Before deploying anywhere, replace `AUTH_SECRET` in `.env` and set
 | `mise run db:up` | Apply auth migrations, then project migrations |
 | `mise run db:down` | Roll back one project migration, then one auth migration |
 | `mise run db:status` | Show migration status for both families |
+| `mise run dev` | Run the API with Air live reload (builds to `./bin/api`) |
 | `mise run scaffold <entity> --fields name:string,price:int` | Generate model, service and huma routes for a new resource |
 | `mise run check:comments --staged` | Run the comment checker |
 | `mise run hooks` | Install lefthook git hooks |

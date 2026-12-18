@@ -14,6 +14,7 @@ document.addEventListener('alpine:init', () => {
     showForm: false,
     editingId: null,
     saving: false,
+    uploadingImage: false,
     formError: '',
     carForm: emptyCarForm(),
     search: '',
@@ -51,7 +52,7 @@ document.addEventListener('alpine:init', () => {
 
     async api(path, options = {}) {
       const init = { credentials: 'same-origin', ...options };
-      if (init.body !== undefined && typeof init.body !== 'string') {
+      if (init.body !== undefined && typeof init.body !== 'string' && !(init.body instanceof FormData)) {
         init.headers = { 'Content-Type': 'application/json', ...(init.headers || {}) };
         init.body = JSON.stringify(init.body);
       }
@@ -186,6 +187,7 @@ document.addEventListener('alpine:init', () => {
         price: car.price,
         mileage: car.mileage,
         description: car.description,
+        imageUrl: car.imageUrl || '',
       };
       this.formError = '';
       this.showForm = true;
@@ -209,6 +211,35 @@ document.addEventListener('alpine:init', () => {
       });
     },
 
+    async uploadImage(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      if (!file) {
+        return;
+      }
+      this.uploadingImage = true;
+      this.formError = '';
+      try {
+        const body = new FormData();
+        body.append('file', file);
+        const data = await this.api('/api/uploads', { method: 'POST', body });
+        this.carForm.imageUrl = data.file.url;
+      } catch (err) {
+        if (err.status === 404) {
+          this.formError = 'File uploads are disabled.';
+        } else {
+          this.formError = err.message || 'Could not upload the photo.';
+        }
+      } finally {
+        this.uploadingImage = false;
+        input.value = '';
+      }
+    },
+
+    removeImage() {
+      this.carForm.imageUrl = '';
+    },
+
     async saveCar() {
       const payload = {
         make: this.carForm.make.trim(),
@@ -217,6 +248,7 @@ document.addEventListener('alpine:init', () => {
         price: Number(this.carForm.price),
         mileage: Number(this.carForm.mileage || 0),
         description: this.carForm.description.trim(),
+        imageUrl: this.carForm.imageUrl || '',
       };
       const validNumbers =
         Number.isInteger(payload.year) && payload.year >= 1900 && payload.year <= 2100 &&
@@ -353,6 +385,7 @@ function emptyCarForm() {
     price: 0,
     mileage: 0,
     description: '',
+    imageUrl: '',
   };
 }
 

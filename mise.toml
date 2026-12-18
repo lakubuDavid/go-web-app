@@ -1,6 +1,7 @@
 [tools]
 go = "1.27"
 "github:pressly/goose" = "latest"
+air = "latest"
 lefthook = "latest"
 gitleaks = "latest"
 usql = "latest"
@@ -16,6 +17,7 @@ run = 'mkdir -p internal/db/migrations && goose -dir internal/db/migrations crea
 
 [tasks."db:up"]
 run = [
+  '''case "${GOOSE_DRIVER:-}" in sqlite3|sqlite) mkdir -p "$(dirname "${GOOSE_DBSTRING}")" ;; esac''',
   "goose -dir lib/auth/migrations -table goose_auth_version up",
   "goose -dir internal/db/migrations up",
 ]
@@ -34,6 +36,10 @@ run = [
 
 [tasks."db:seed"]
 run = 'usql "${DATABASE_URL}" -f internal/db/seed.sql'
+
+[tasks.dev]
+description = "Run the API with Air live reload"
+run = "air -c .air.toml"
 
 [tasks.hooks]
 run = "lefthook install"

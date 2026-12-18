@@ -50,6 +50,7 @@ func TestCarRoutesCRUDWithAuth(t *testing.T) {
 	}
 	applyMigration(t, db, filepath.Join("..", "..", "lib", "auth", "migrations", "00001_auth.sql"))
 	applyMigration(t, db, filepath.Join("..", "db", "migrations", "00001_cars.sql"))
+	applyMigration(t, db, filepath.Join("..", "db", "migrations", "00002_car_images.sql"))
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -123,21 +124,22 @@ func TestCarRoutesCRUDWithAuth(t *testing.T) {
 		t.Fatal("sign-up did not set session cookie")
 	}
 
-	created := request(http.MethodPost, "/api/cars", `{"make":"Toyota","model":"Corolla","year":2020,"price":18000,"mileage":1000,"description":"Clean"}`, cookie)
+	created := request(http.MethodPost, "/api/cars", `{"make":"Toyota","model":"Corolla","year":2020,"price":18000,"mileage":1000,"description":"Clean","imageUrl":"https://example.com/a.jpg"}`, cookie)
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create: status=%d body=%s", created.Code, created.Body)
 	}
 	var createdBody struct {
 		Car struct {
-			ID    string `json:"id"`
-			Price int    `json:"price"`
+			ID       string `json:"id"`
+			Price    int    `json:"price"`
+			ImageURL string `json:"imageUrl"`
 		} `json:"car"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &createdBody); err != nil {
 		t.Fatal(err)
 	}
-	if createdBody.Car.ID == "" {
-		t.Fatalf("missing car id: %s", created.Body)
+	if createdBody.Car.ID == "" || createdBody.Car.ImageURL != "https://example.com/a.jpg" {
+		t.Fatalf("missing car fields: %s", created.Body)
 	}
 
 	list = request(http.MethodGet, "/api/cars", "", nil)
@@ -145,8 +147,8 @@ func TestCarRoutesCRUDWithAuth(t *testing.T) {
 		t.Fatalf("list after create: status=%d body=%s", list.Code, list.Body)
 	}
 
-	updated := request(http.MethodPut, "/api/cars/"+createdBody.Car.ID, `{"make":"Toyota","model":"Corolla","year":2021,"price":17500,"mileage":1000}`, cookie)
-	if updated.Code != http.StatusOK || !strings.Contains(updated.Body.String(), `"price":17500`) {
+	updated := request(http.MethodPut, "/api/cars/"+createdBody.Car.ID, `{"make":"Toyota","model":"Corolla","year":2021,"price":17500,"mileage":1000,"imageUrl":"https://example.com/b.jpg"}`, cookie)
+	if updated.Code != http.StatusOK || !strings.Contains(updated.Body.String(), `"price":17500`) || !strings.Contains(updated.Body.String(), `"imageUrl":"https://example.com/b.jpg"`) {
 		t.Fatalf("update: status=%d body=%s", updated.Code, updated.Body)
 	}
 

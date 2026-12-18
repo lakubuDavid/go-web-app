@@ -1,0 +1,23 @@
+root = "."
+testdata_dir = "testdata"
+tmp_dir = "bin"
+
+[build]
+  bin = "./bin/api"
+  entrypoint = ["./bin/api"]
+  cmd = "go build -o ./bin/api ./cmd/api"
+  delay = 500
+  exclude_dir = ["bin", "data", "docs", "scripts", "web", "vendor", "testdata", "node_modules", ".git"]
+  exclude_file = []
+  exclude_regex = ["_test\\.go$"]
+  include_ext = ["go", "sql", "tmpl"]
+  kill_delay = "2s"
+  send_interrupt = true
+  stop_on_error = true
+
+[log]
+  main_only = true
+  time = true
+
+[misc]
+  clean_on_exit = true

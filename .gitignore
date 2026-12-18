@@ -10,6 +10,7 @@
 # Local databases
 app.db*
 *.db
+/data/
 
 # Built frontend output
 web/dist/

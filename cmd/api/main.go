@@ -13,6 +13,7 @@ import (
 	"go.lakubudavid.me/go-web-app/internal/routes"
 	"go.lakubudavid.me/go-web-app/lib"
 	"go.lakubudavid.me/go-web-app/lib/auth"
+	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
 
 func main() {
@@ -62,6 +63,7 @@ func run() error {
 	}
 
 	auth.RegisterRoutes(a.API, auth.Deps{Service: a.Auth, Log: a.Log})
+	uploads.RegisterRoutes(a.API, uploads.Deps{Service: a.Uploads, Auth: a.Auth, Log: a.Log})
 	routes.RegisterCarRoutes(a)
 
 	if err := lib.WithStaticServer(a.Router, lib.StaticServerOptions{

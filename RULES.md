@@ -50,7 +50,7 @@ Frontend code that will be served as is
 - `lib.ConfigFromEnv(lib.WithRateLimit(func(c *middlewares.RateLimitConfig) { c.Limit = 50 }))` overlays env then options, then validates once
 - Every package that owns config exposes `DefaultConfig()`, `ConfigFromEnv()`, `Validate()`; env-only parsers (`auth.OverlayEnv`) skip validation so code options can fill required values (e.g. `AUTH_SECRET`) before the single final `Validate()`
 - Invalid values fail at startup, never at first request
-- Root config sections: `Database`, `Auth`, `OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`; options: `WithDatabase`, `WithAuth`, `WithOpenAPI`, `WithRateLimit`, `WithCache`, `WithLogging`, `WithAudit`
+- Root config sections: `Database`, `Auth`, `OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`, `Uploads`; options: `WithDatabase`, `WithAuth`, `WithOpenAPI`, `WithRateLimit`, `WithCache`, `WithLogging`, `WithAudit`, `WithUploads`
 
 ### Migrations
 - Project migrations live in `internal/db/migrations` (goose, `mise run db:create <name>`)
@@ -309,6 +309,18 @@ app.Router.With(
 - Migrations: `lib/auth/migrations/00001_auth.sql` (`users`, `sessions`, `verifications`, hashes only); append-only, applied by goose with table `goose_auth_version` before project migrations. OAuth/accounts table is deferred to a later migration (`00002`)
 - `Config()` exposes effective config; `PurgeExpiredSessions(ctx)` deletes expired/revoked rows for a periodic job
 
+### File uploads
+- `lib/uploads` is opt-in (`UPLOADS_ENABLED=false` by default; `.env.example` documents it commented and the local `.env.local` opts in with `UPLOADS_ENABLED=true`); disabled uploads register no routes and create no directories
+- Upload is a route-registerable module plus a transport-agnostic service/storage layer, not a global middleware:
+  - `uploads.Service` validates and saves/opens/deletes files over `io.Reader`; no `huma` or `chi` types in the service
+  - `uploads.Store` is the backend contract; `LocalStore` writes atomically under `UPLOADS_DIR` (`./data/uploads`) with UUIDv7 names and safe keys
+  - `uploads.RegisterRoutes(api, uploads.Deps{Service, Auth, Log})` mounts `POST /api/uploads` (authenticated, multipart `file`, Huma `MultipartFormFiles`) and `GET {UPLOADS_URL_PREFIX}/{name}` (`/uploads/{name}` by default)
+- Default policy: only `image/jpeg`, `image/png`, `image/webp`, `image/gif`; 10 MiB per file; content type is detected by sniffing bytes, never trusted from the client; public reads are on by default (`UPLOADS_PUBLIC_READ=true`)
+- `GET /uploads/{name}` streams the stored file with `Content-Type`, `Content-Length`, `X-Content-Type-Options: nosniff`; private reads require auth; upload returns `{file:{id,name,url,contentType,size}}`
+- Env: `UPLOADS_ENABLED`, `UPLOADS_DRIVER=local`, `UPLOADS_DIR`, `UPLOADS_MAX_BYTES`, `UPLOADS_ALLOWED_TYPES`, `UPLOADS_URL_PREFIX`, `UPLOADS_PUBLIC_READ`
+- Local data layout: SQLite at `./data/db/app.db` and uploads at `./data/uploads` (`/data/` is gitignored); `mise run db:up` creates the SQLite parent directory and the upload service creates `UPLOADS_DIR` when enabled
+- Template app: cars have optional `imageUrl` (`internal/db/migrations/00002_car_images.sql`); seed listings use Unsplash photo URLs; the SPA uploads photos through `POST /api/uploads` and stores the returned URL on the listing
+
 ### Proxy and static server
 - Both are free functions over the router (`lib.WithProxy(app.Router, ...)`, `lib.WithStaticServer(app.Router, ...)`), registered after API routes because they mount at `/` (or a `Root` prefix) with a catch-all
 - `WithProxy`: reverse proxy to `TargetURL` using `httputil.ReverseProxy` (path/query/headers and WebSocket upgrades pass through); `WithCredentials` echoes `Origin`, sets `Access-Control-Allow-Origin` + `Access-Control-Allow-Credentials`, and answers preflight locally; upstream failures log and return `502` problem+json; invalid URL/root fails at startup
@@ -317,18 +329,19 @@ app.Router.With(
 ### Template app
 - The repo ships a runnable car selling API in `cmd/api/main.go`, `internal/app`, `internal/models/car.go`, `internal/services/car.go`, `internal/routes/car.go` and `web/` (no-build HTML + CSS + Alpine.js SPA)
 - `cmd/api/main.go` uses SQLite (`modernc.org/sqlite`), `lib.ConfigFromEnv`, `app.New`, `InitServices`, `SetupMiddlewares`, `auth.RegisterRoutes`, `routes.RegisterCarRoutes`, `lib.WithStaticServer` and then `a.Run()` through `humacli` (host/port flags or `SERVICE_HOST`/`SERVICE_PORT`, graceful `SIGINT`/`SIGTERM`)
-- API: `GET /api/cars`, `GET /api/cars/{id}` public; `POST /api/cars`, `PUT /api/cars/{id}`, `DELETE /api/cars/{id}` require a session cookie or bearer token via `auth.HumaMiddleware`
+- API: `GET /api/cars`, `GET /api/cars/{id}` public; `POST /api/cars`, `PUT /api/cars/{id}`, `DELETE /api/cars/{id}` require a session cookie or bearer token via `auth.HumaMiddleware`; uploads are wired through `internal/app` and `uploads.RegisterRoutes` (see File uploads)
 - Auth API routes are mounted at `/auth/*`; the SPA at `/` handles `/verify-email?token=...` and `/reset-password?token=...` and calls the auth POST endpoints
 - The SPA uses the Clean design tokens (white surface, #3B82F6 primary accent, 8pt spacing, Roboto/Poppins/Inconsolata, 44px controls, visible focus, reduced-motion support) and has loading, empty, error, signed-out and signed-in states
 - Cache is wired with the default in-memory store (`CACHE_ENABLED=true` in `.env.example`); entries are TTL-based and shared cache entries skip cookie/authorization requests, so mutations are not invalidated immediately (use a short TTL or disable cache per route when that matters)
 - Migrations: `lib/auth/migrations/00001_auth.sql` (table `goose_auth_version`) and `internal/db/migrations/00001_cars.sql`
-- Seed: `internal/db/seed.sql` (SQLite-idempotent `INSERT OR IGNORE`) adds six listings and the demo account `seller@example.com` / `correct horse battery staple`; `mise run db:seed` runs it with `usql` against `DATABASE_URL`
+- Seed: `internal/db/seed.sql` (SQLite-idempotent `INSERT OR IGNORE` + image URL backfill) adds six listings with Unsplash images and the demo account `seller@example.com` / `correct horse battery staple`; `mise run db:seed` runs it with `usql` against `DATABASE_URL`
+- Local data lives under `./data/db/app.db` and `./data/uploads` (gitignored); `mise run db:up` creates the SQLite parent directory before migrations
 - Run:
 ```sh
 cp .env.example .env.local
 mise run db:up
 mise run db:seed
-go run ./cmd/api
+mise run dev        # Air live reload, or run `go run ./cmd/api`
 ```
 - Scaffolding commands add new resources to the existing project (see below)
 

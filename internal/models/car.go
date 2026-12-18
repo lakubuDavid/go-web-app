@@ -27,6 +27,7 @@ type Car struct {
 	Price       int64     `json:"price" doc:"Price in whole US dollars" minimum:"0"`
 	Mileage     int       `json:"mileage" doc:"Mileage in miles" minimum:"0"`
 	Description string    `json:"description" doc:"Listing description" maxLength:"2000"`
+	ImageURL    string    `json:"imageUrl" doc:"Listing image URL" maxLength:"2048"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
@@ -39,9 +40,10 @@ type CreateCarParams struct {
 	Price       int64
 	Mileage     int
 	Description string
+	ImageURL    string
 }
 
-const carColumns = "id, make, model, year, price, mileage, description, created_at, updated_at"
+const carColumns = "id, make, model, year, price, mileage, description, image_url, created_at, updated_at"
 
 // NewCarID returns a UUIDv7 car identifier.
 func NewCarID() (CarID, error) {
@@ -97,8 +99,8 @@ func CreateCar(ctx context.Context, q libmodels.Querier, in CreateCarParams) (Ca
 		return Car{}, err
 	}
 	now := time.Now().UTC()
-	if _, err := q.ExecContext(ctx, "INSERT INTO cars (id, make, model, year, price, mileage, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		id, in.Make, in.Model, in.Year, in.Price, in.Mileage, in.Description, now, now); err != nil {
+	if _, err := q.ExecContext(ctx, "INSERT INTO cars (id, make, model, year, price, mileage, description, image_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		id, in.Make, in.Model, in.Year, in.Price, in.Mileage, in.Description, in.ImageURL, now, now); err != nil {
 		return Car{}, fmt.Errorf("models: create car: %w", err)
 	}
 	return GetCar(ctx, q, id)
@@ -107,8 +109,8 @@ func CreateCar(ctx context.Context, q libmodels.Querier, in CreateCarParams) (Ca
 // UpdateCar writes the listing fields and returns the stored row.
 func UpdateCar(ctx context.Context, q libmodels.Querier, car Car) (Car, error) {
 	now := time.Now().UTC()
-	res, err := q.ExecContext(ctx, "UPDATE cars SET make = ?, model = ?, year = ?, price = ?, mileage = ?, description = ?, updated_at = ? WHERE id = ?",
-		car.Make, car.Model, car.Year, car.Price, car.Mileage, car.Description, now, car.ID)
+	res, err := q.ExecContext(ctx, "UPDATE cars SET make = ?, model = ?, year = ?, price = ?, mileage = ?, description = ?, image_url = ?, updated_at = ? WHERE id = ?",
+		car.Make, car.Model, car.Year, car.Price, car.Mileage, car.Description, car.ImageURL, now, car.ID)
 	if err != nil {
 		return Car{}, fmt.Errorf("models: update car %s: %w", car.ID, err)
 	}
@@ -140,6 +142,6 @@ func DeleteCar(ctx context.Context, q libmodels.Querier, id CarID) error {
 
 func scanCar(scanner interface{ Scan(dest ...any) error }) (Car, error) {
 	var car Car
-	err := scanner.Scan(&car.ID, &car.Make, &car.Model, &car.Year, &car.Price, &car.Mileage, &car.Description, &car.CreatedAt, &car.UpdatedAt)
+	err := scanner.Scan(&car.ID, &car.Make, &car.Model, &car.Year, &car.Price, &car.Mileage, &car.Description, &car.ImageURL, &car.CreatedAt, &car.UpdatedAt)
 	return car, err
 }

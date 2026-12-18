@@ -9,6 +9,7 @@ import (
 
 	"go.lakubudavid.me/go-web-app/lib/auth"
 	"go.lakubudavid.me/go-web-app/lib/middlewares"
+	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
 
 // Config is the application configuration. Precedence is code options >
@@ -25,6 +26,7 @@ type Config struct {
 	Cache     middlewares.CacheConfig
 	Logging   middlewares.LoggingConfig
 	Audit     middlewares.AuditConfig
+	Uploads   uploads.Config
 }
 
 // DatabaseConfig selects the database driver and connection. The driver
@@ -72,6 +74,10 @@ func WithAudit(fn func(*middlewares.AuditConfig)) ConfigOption {
 	return func(c *Config) { fn(&c.Audit) }
 }
 
+func WithUploads(fn func(*uploads.Config)) ConfigOption {
+	return func(c *Config) { fn(&c.Uploads) }
+}
+
 // ConfigFromEnv starts from defaults, overlays environment variables, applies
 // code options, then validates the result once.
 func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
@@ -99,6 +105,10 @@ func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	uploadsCfg, err := uploads.ConfigFromEnv()
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{
 		Name:    envOr("APP_NAME", "app"),
@@ -117,6 +127,7 @@ func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
 		Cache:     cache,
 		Logging:   logging,
 		Audit:     audit,
+		Uploads:   uploadsCfg,
 	}
 
 	if v := os.Getenv("DB_MAX_OPEN_CONNS"); v != "" {
@@ -162,6 +173,9 @@ func (c Config) Validate() error {
 		return err
 	}
 	if err := c.Audit.Validate(); err != nil {
+		return err
+	}
+	if err := c.Uploads.Validate(); err != nil {
 		return err
 	}
 	return nil

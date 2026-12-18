@@ -5,6 +5,7 @@ import (
 
 	"go.lakubudavid.me/go-web-app/internal/services"
 	"go.lakubudavid.me/go-web-app/lib"
+	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
 
 // App embeds the shared plumbing and owns project-only services.
@@ -12,11 +13,14 @@ type App struct {
 	*lib.App
 
 	CarService *services.CarService
+	Uploads    *uploads.Service
+
+	cfg lib.Config
 }
 
 // New builds the app shell; no I/O happens here.
 func New(cfg lib.Config) *App {
-	return &App{App: lib.NewApp(cfg)}
+	return &App{App: lib.NewApp(cfg), cfg: cfg}
 }
 
 // InitServices constructs project services after the logger and database are
@@ -29,5 +33,10 @@ func (a *App) InitServices() error {
 		return errors.New("app: database not connected")
 	}
 	a.CarService = services.NewCarService(a.DB, a.Log)
+	uploadSvc, err := uploads.New(a.cfg.Uploads, a.Log)
+	if err != nil {
+		return err
+	}
+	a.Uploads = uploadSvc
 	return nil
 }

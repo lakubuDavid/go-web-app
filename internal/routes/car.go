@@ -29,6 +29,7 @@ type carPayload struct {
 	Price       int64  `json:"price" required:"true" minimum:"0" doc:"Price in whole US dollars"`
 	Mileage     int    `json:"mileage" required:"false" minimum:"0" doc:"Mileage in miles"`
 	Description string `json:"description" required:"false" maxLength:"2000" doc:"Listing description"`
+	ImageURL    string `json:"imageUrl" required:"false" maxLength:"2048" doc:"Listing image URL"`
 }
 
 type createCarRequest struct {
@@ -109,6 +110,7 @@ func RegisterCarRoutes(a *app.App) {
 			Price:       in.Body.Price,
 			Mileage:     in.Body.Mileage,
 			Description: in.Body.Description,
+			ImageURL:    in.Body.ImageURL,
 		})
 		if err != nil {
 			return nil, writeCarError(log, "create", err)
@@ -133,6 +135,7 @@ func RegisterCarRoutes(a *app.App) {
 			Price:       in.Body.Price,
 			Mileage:     in.Body.Mileage,
 			Description: in.Body.Description,
+			ImageURL:    in.Body.ImageURL,
 		})
 		if err != nil {
 			return nil, writeCarError(log, "update", err)
