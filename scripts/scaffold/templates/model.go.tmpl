@@ -1,0 +1,130 @@
+package models
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	libmodels "{{MODULE}}/lib/models"
+)
+
+type {{Entity}}ID string
+
+// Err{{Entity}}NotFound reports a missing row.
+var Err{{Entity}}NotFound = errors.New("models: {{entity}} not found")
+
+// {{Entity}} is a domain model.
+type {{Entity}} struct {
+	ID {{Entity}}ID `json:"id" doc:"{{Entity}} identifier" format:"uuid"`
+{{STRUCT_FIELDS}}	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// Create{{Entity}}Params carries the fields needed to insert a row.
+type Create{{Entity}}Params struct {
+{{CREATE_FIELDS}}}
+
+const {{entity}}Columns = "{{COLUMNS}}"
+
+// New{{Entity}}ID returns a UUIDv7 {{entity}} identifier.
+func New{{Entity}}ID() ({{Entity}}ID, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return "", fmt.Errorf("models: generate {{entity}} id: %w", err)
+	}
+	return {{Entity}}ID(id.String()), nil
+}
+
+// Get{{Entity}} returns one {{entity}} by ID.
+func Get{{Entity}}(ctx context.Context, q libmodels.Querier, id {{Entity}}ID) ({{Entity}}, error) {
+	row := q.QueryRowContext(ctx, "SELECT "+{{entity}}Columns+" FROM {{Table}} WHERE id = ?", id)
+	{{entity}}, err := scan{{Entity}}(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return {{Entity}}{}, Err{{Entity}}NotFound
+	}
+	if err != nil {
+		return {{Entity}}{}, fmt.Errorf("models: get {{entity}} %s: %w", id, err)
+	}
+	return {{entity}}, nil
+}
+
+// List{{PluralGo}} returns {{pluralLower}} ordered by creation time.
+func List{{PluralGo}}(ctx context.Context, q libmodels.Querier, limit, offset int) ([]{{Entity}}, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	rows, err := q.QueryContext(ctx, "SELECT "+{{entity}}Columns+" FROM {{Table}} ORDER BY created_at LIMIT ? OFFSET ?", limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("models: list {{pluralLower}}: %w", err)
+	}
+	defer rows.Close()
+
+	{{pluralLower}} := make([]{{Entity}}, 0)
+	for rows.Next() {
+		{{entity}}, err := scan{{Entity}}(rows)
+		if err != nil {
+			return nil, fmt.Errorf("models: list {{pluralLower}}: %w", err)
+		}
+		{{pluralLower}} = append({{pluralLower}}, {{entity}})
+	}
+	return {{pluralLower}}, rows.Err()
+}
+
+// Create{{Entity}} inserts a {{entity}} and returns the stored row.
+func Create{{Entity}}(ctx context.Context, q libmodels.Querier, in Create{{Entity}}Params) ({{Entity}}, error) {
+	id, err := New{{Entity}}ID()
+	if err != nil {
+		return {{Entity}}{}, err
+	}
+	now := time.Now().UTC()
+	if _, err := q.ExecContext(ctx, "INSERT INTO {{Table}} ({{COLUMNS}}) VALUES ({{PLACEHOLDERS}})", {{INSERT_ARGS}}); err != nil {
+		return {{Entity}}{}, fmt.Errorf("models: create {{entity}}: %w", err)
+	}
+	return Get{{Entity}}(ctx, q, id)
+}
+
+// Update{{Entity}} writes the editable fields and returns the stored row.
+func Update{{Entity}}(ctx context.Context, q libmodels.Querier, {{entity}} {{Entity}}) ({{Entity}}, error) {
+	now := time.Now().UTC()
+	res, err := q.ExecContext(ctx, "UPDATE {{Table}} SET {{UPDATE_SETS}} WHERE id = ?", {{UPDATE_ARGS}})
+	if err != nil {
+		return {{Entity}}{}, fmt.Errorf("models: update {{entity}} %s: %w", {{entity}}.ID, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return {{Entity}}{}, fmt.Errorf("models: update {{entity}} %s: %w", {{entity}}.ID, err)
+	}
+	if n == 0 {
+		return {{Entity}}{}, Err{{Entity}}NotFound
+	}
+	return Get{{Entity}}(ctx, q, {{entity}}.ID)
+}
+
+// Delete{{Entity}} removes a {{entity}} by ID.
+func Delete{{Entity}}(ctx context.Context, q libmodels.Querier, id {{Entity}}ID) error {
+	res, err := q.ExecContext(ctx, "DELETE FROM {{Table}} WHERE id = ?", id)
+	if err != nil {
+		return fmt.Errorf("models: delete {{entity}} %s: %w", id, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("models: delete {{entity}} %s: %w", id, err)
+	}
+	if n == 0 {
+		return Err{{Entity}}NotFound
+	}
+	return nil
+}
+
+func scan{{Entity}}(scanner interface{ Scan(dest ...any) error }) ({{Entity}}, error) {
+	var {{entity}} {{Entity}}
+	err := scanner.Scan({{SCAN_DEST}})
+	return {{entity}}, err
+}

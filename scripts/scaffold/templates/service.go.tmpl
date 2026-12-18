@@ -1,0 +1,69 @@
+package services
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+
+	"{{MODULE}}/internal/models"
+)
+
+// {{Entity}}Service handles {{pluralLower}} operations.
+type {{Entity}}Service struct {
+	db  *sql.DB
+	log *slog.Logger
+}
+
+// New{{Entity}}Service builds the service.
+func New{{Entity}}Service(db *sql.DB, log *slog.Logger) *{{Entity}}Service {
+	if log == nil {
+		log = slog.Default()
+	}
+	return &{{Entity}}Service{db: db, log: log}
+}
+
+// Get{{Entity}} returns one {{entity}}.
+func (s *{{Entity}}Service) Get{{Entity}}(ctx context.Context, id models.{{Entity}}ID) (models.{{Entity}}, error) {
+	{{entity}}, err := models.Get{{Entity}}(ctx, s.db, id)
+	if err != nil {
+		return models.{{Entity}}{}, fmt.Errorf("services: get {{entity}} %s: %w", id, err)
+	}
+	return {{entity}}, nil
+}
+
+// List{{PluralGo}} returns a page of {{pluralLower}}.
+func (s *{{Entity}}Service) List{{PluralGo}}(ctx context.Context, limit, offset int) ([]models.{{Entity}}, error) {
+	{{pluralLower}}, err := models.List{{PluralGo}}(ctx, s.db, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("services: list {{pluralLower}}: %w", err)
+	}
+	return {{pluralLower}}, nil
+}
+
+// Create{{Entity}} creates a {{entity}}.
+func (s *{{Entity}}Service) Create{{Entity}}(ctx context.Context, in models.Create{{Entity}}Params) (models.{{Entity}}, error) {
+	{{entity}}, err := models.Create{{Entity}}(ctx, s.db, in)
+	if err != nil {
+		return models.{{Entity}}{}, fmt.Errorf("services: create {{entity}}: %w", err)
+	}
+	s.log.Info("{{entity}} created", "{{entity}}_id", {{entity}}.ID)
+	return {{entity}}, nil
+}
+
+// Update{{Entity}} updates a {{entity}}.
+func (s *{{Entity}}Service) Update{{Entity}}(ctx context.Context, {{entity}} models.{{Entity}}) (models.{{Entity}}, error) {
+	updated, err := models.Update{{Entity}}(ctx, s.db, {{entity}})
+	if err != nil {
+		return models.{{Entity}}{}, fmt.Errorf("services: update {{entity}} %s: %w", {{entity}}.ID, err)
+	}
+	return updated, nil
+}
+
+// Delete{{Entity}} deletes a {{entity}}.
+func (s *{{Entity}}Service) Delete{{Entity}}(ctx context.Context, id models.{{Entity}}ID) error {
+	if err := models.Delete{{Entity}}(ctx, s.db, id); err != nil {
+		return fmt.Errorf("services: delete {{entity}} %s: %w", id, err)
+	}
+	return nil
+}

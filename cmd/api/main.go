@@ -1,0 +1,88 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"os"
+
+	"github.com/joho/godotenv"
+	_ "modernc.org/sqlite"
+
+	"go.lakubudavid.me/go-web-app/internal/app"
+	"go.lakubudavid.me/go-web-app/internal/routes"
+	"go.lakubudavid.me/go-web-app/lib"
+	"go.lakubudavid.me/go-web-app/lib/auth"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	if err := loadEnv(); err != nil {
+		return err
+	}
+	cfg, err := lib.ConfigFromEnv(
+		lib.WithOpenAPI(func(c *lib.OpenAPIConfig) {
+			c.Enabled = true
+			c.Protected = false
+		}))
+	if err != nil {
+		return err
+	}
+
+	var handler slog.Handler
+	if cfg.IsDev() {
+		handler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	} else {
+		handler = slog.NewJSONHandler(os.Stdout, nil)
+	}
+	log := slog.New(handler)
+
+	a := app.New(cfg)
+	a.SetLogger(log)
+	defer func() { _ = a.Close() }()
+
+	ctx := context.Background()
+	if err := a.ConnectDatabase(ctx, cfg.Database); err != nil {
+		return err
+	}
+	if err := a.InitAuth(cfg.Auth); err != nil {
+		return err
+	}
+	if err := a.InitServices(); err != nil {
+		return err
+	}
+	if err := a.SetupMiddlewares(cfg); err != nil {
+		return err
+	}
+
+	auth.RegisterRoutes(a.API, auth.Deps{Service: a.Auth, Log: a.Log})
+	routes.RegisterCarRoutes(a)
+
+	if err := lib.WithStaticServer(a.Router, lib.StaticServerOptions{
+		Root:       "/",
+		TargetPath: "./web",
+		IsSPA:      true,
+	}); err != nil {
+		return err
+	}
+
+	a.Run()
+	return nil
+}
+
+// loadEnv loads .env.local before .env so local overrides win while real
+// process environment variables still take precedence over both files.
+func loadEnv() error {
+	for _, path := range []string{".env.local", ".env"} {
+		if err := godotenv.Load(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}

@@ -1,0 +1,32 @@
+# commentcheck.toml — rules for scripts/commentcheck
+# Precedence: CLI flags > env > this file.
+# Env: COMMENTCHECK_LEVEL, COMMENTCHECK_TAGS, COMMENTCHECK_EXCLUDE, COMMENTCHECK_FAIL_ON
+# Suppress a line with: //commentcheck:ignore or //commentcheck:ignore-next-line
+
+level = "warn"   # default for tags without a rule
+
+[[rule]]
+tag = "TODO"
+level = "warn"
+
+[[rule]]
+tag = "FIXME"
+level = "error"
+
+[[rule]]
+tag = "HACK"
+level = "warn"
+
+[[rule]]
+tag = "XXX"
+level = "error"
+
+[files]
+# Remove an entry to stop scanning that file type.
+include = ["**/*.go", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.sql", "**/*.md"]
+exclude = [
+  "web/node_modules/**",
+  "web/dist/**",
+  "internal/db/migrations/**",
+  "**/*_test.go",
+]

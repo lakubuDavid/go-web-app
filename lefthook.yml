@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://lefthook.dev/schema.json
+min_version: 2.0.0
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --redact --verbose
+    - name: comments
+      run: go run ./scripts/commentcheck --staged {staged_files}
+    - name: gofmt
+      glob: "*.go"
+      run: test -z "$(gofmt -l {staged_files})" || { gofmt -l {staged_files}; exit 1; }
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: vet
+      run: go vet ./...
+    - name: test
+      run: go test ./...
+    - name: build
+      run: go build ./...

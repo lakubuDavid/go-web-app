@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+/bin/
+
+# Built binaries
+/commentcheck
+/scaffold
+
+# Local databases
+app.db*
+*.db
+
+# Built frontend output
+web/dist/
+
+# Local keys
+keys/

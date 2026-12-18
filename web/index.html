@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Minimal car marketplace template.">
+    <title>CarListings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600&family=Poppins:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app.css">
+    <script defer src="/app.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+  </head>
+  <body x-data="carApp" x-cloak>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" @click.prevent="goHome()">CarListings</a>
+        <div class="header-actions">
+          <template x-if="user">
+            <div class="user-menu">
+              <span class="user-email" x-text="user.email"></span>
+              <button type="button" class="btn btn-secondary btn-small" @click="signOut()">Sign out</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <section x-show="route === 'verify'" class="panel narrow" aria-labelledby="verify-title">
+        <h1 id="verify-title">Verify email</h1>
+        <p x-show="verifying" role="status">Verifying your email…</p>
+        <template x-if="verifyError">
+          <p class="alert alert-danger" role="alert" x-text="verifyError"></p>
+        </template>
+        <template x-if="verifyDone">
+          <p class="alert alert-success" role="status">Your email is verified. You can now sign in.</p>
+        </template>
+        <button type="button" class="btn btn-primary" @click="goHome()">Continue to listings</button>
+      </section>
+
+      <section x-show="route === 'reset'" class="panel narrow" aria-labelledby="reset-title">
+        <h1 id="reset-title">Choose a new password</h1>
+        <p class="muted">Enter a new password for your account.</p>
+        <form @submit.prevent="submitReset()" class="form-stack" novalidate>
+          <div class="field">
+            <label for="reset-password">New password</label>
+            <input id="reset-password" type="password" x-model="resetPassword" autocomplete="new-password" minlength="8" required>
+          </div>
+          <template x-if="resetError">
+            <p class="alert alert-danger" role="alert" x-text="resetError"></p>
+          </template>
+          <template x-if="resetDone">
+            <p class="alert alert-success" role="status" x-text="resetDone"></p>
+          </template>
+          <button type="submit" class="btn btn-primary btn-block" :disabled="resetting" x-text="resetting ? 'Saving…' : 'Save password'"></button>
+        </form>
+        <button type="button" class="btn btn-link" @click="goHome('signin')">Back to sign in</button>
+      </section>
+
+      <div x-show="route === 'app'">
+        <section class="hero">
+          <div>
+            <h1>Find your next car</h1>
+            <p class="muted">A small, clean marketplace for buying and selling cars.</p>
+          </div>
+          <template x-if="user">
+            <button type="button" class="btn btn-primary" @click="openCreate()">Sell a car</button>
+          </template>
+        </section>
+
+        <template x-if="message">
+          <p class="alert alert-success" role="status" x-text="message"></p>
+        </template>
+        <template x-if="error">
+          <div class="alert alert-danger" role="alert">
+            <span x-text="error"></span>
+            <button type="button" class="btn btn-small btn-secondary" @click="loadCars()">Retry</button>
+          </div>
+        </template>
+
+        <section class="panel auth-panel" x-show="!user" aria-labelledby="auth-title">
+          <h2 id="auth-title">Account</h2>
+          <p class="muted">Sign in to list and manage cars.</p>
+          <div class="tabs" role="tablist" aria-label="Account actions">
+            <button type="button" role="tab" class="tab" :class="{ 'is-active': authMode === 'signin' }" :aria-selected="authMode === 'signin'" @click="setAuthMode('signin')">Sign in</button>
+            <button type="button" role="tab" class="tab" :class="{ 'is-active': authMode === 'signup' }" :aria-selected="authMode === 'signup'" @click="setAuthMode('signup')">Create account</button>
+            <button type="button" role="tab" class="tab" :class="{ 'is-active': authMode === 'forgot' }" :aria-selected="authMode === 'forgot'" @click="setAuthMode('forgot')">Forgot password</button>
+          </div>
+
+          <form x-show="authMode !== 'forgot'" @submit.prevent="submitAuth()" class="form-stack" novalidate>
+            <div class="field" x-show="authMode === 'signup'">
+              <label for="auth-name">Name</label>
+              <input id="auth-name" type="text" x-model="authForm.name" autocomplete="name" maxlength="100">
+            </div>
+            <div class="field">
+              <label for="auth-email">Email</label>
+              <input id="auth-email" type="email" x-model="authForm.email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="auth-password">Password</label>
+              <input id="auth-password" type="password" x-model="authForm.password" :autocomplete="authMode === 'signin' ? 'current-password' : 'new-password'" minlength="8" required>
+              <p class="hint" x-show="authMode === 'signup'">Use at least 12 characters.</p>
+            </div>
+            <template x-if="authError">
+              <p class="alert alert-danger" role="alert" x-text="authError"></p>
+            </template>
+            <button type="submit" class="btn btn-primary btn-block" :disabled="authBusy" x-text="authBusy ? 'Please wait…' : (authMode === 'signin' ? 'Sign in' : 'Create account')"></button>
+          </form>
+
+          <form x-show="authMode === 'forgot'" @submit.prevent="submitForgot()" class="form-stack" novalidate>
+            <div class="field">
+              <label for="forgot-email">Email</label>
+              <input id="forgot-email" type="email" x-model="forgotEmail" autocomplete="email" required>
+            </div>
+            <template x-if="authError">
+              <p class="alert alert-danger" role="alert" x-text="authError"></p>
+            </template>
+            <button type="submit" class="btn btn-primary btn-block" :disabled="authBusy" x-text="authBusy ? 'Please wait…' : 'Send reset link'"></button>
+            <p class="hint">If the address is registered, a reset link will be sent.</p>
+          </form>
+        </section>
+
+        <template x-if="showForm && user">
+          <section id="car-form" class="panel form-panel" aria-labelledby="car-form-title">
+            <h2 id="car-form-title" x-text="editingId ? 'Edit listing' : 'Create listing'"></h2>
+            <form @submit.prevent="saveCar()" class="grid-form" novalidate>
+              <div class="field">
+                <label for="car-make">Make</label>
+                <input id="car-make" type="text" x-model="carForm.make" maxlength="80" required>
+              </div>
+              <div class="field">
+                <label for="car-model">Model</label>
+                <input id="car-model" type="text" x-model="carForm.model" maxlength="80" required>
+              </div>
+              <div class="field field-third">
+                <label for="car-year">Year</label>
+                <input id="car-year" type="number" x-model.number="carForm.year" min="1900" max="2100" required>
+              </div>
+              <div class="field field-third">
+                <label for="car-price">Price (USD)</label>
+                <input id="car-price" type="number" x-model.number="carForm.price" min="0" step="1" required>
+              </div>
+              <div class="field field-third">
+                <label for="car-mileage">Mileage</label>
+                <input id="car-mileage" type="number" x-model.number="carForm.mileage" min="0" step="1">
+              </div>
+              <div class="field field-full">
+                <label for="car-description">Description</label>
+                <textarea id="car-description" x-model="carForm.description" rows="3" maxlength="2000"></textarea>
+              </div>
+              <template x-if="formError">
+                <p class="alert alert-danger field-full" role="alert" x-text="formError"></p>
+              </template>
+              <div class="form-actions field-full">
+                <button type="submit" class="btn btn-primary" :disabled="saving" x-text="saving ? 'Saving…' : (editingId ? 'Save changes' : 'Publish listing')"></button>
+                <button type="button" class="btn btn-secondary" @click="closeForm()">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </template>
+
+        <section class="listings" aria-labelledby="listings-title">
+          <div class="listings-header">
+            <h2 id="listings-title">Cars for sale</h2>
+            <div class="field search-field">
+              <label for="search">Search</label>
+              <input id="search" type="search" x-model="search" placeholder="Make, model, description">
+            </div>
+          </div>
+
+          <p x-show="loading" class="state" role="status">Loading listings…</p>
+
+          <template x-if="!loading && !error && filteredCars.length === 0">
+            <div class="empty-state">
+              <h3>No cars found</h3>
+              <p class="muted" x-text="search ? 'Try a different search.' : 'Be the first to list a car.'"></p>
+            </div>
+          </template>
+
+          <div class="car-grid" x-show="!loading && filteredCars.length > 0">
+            <template x-for="car in filteredCars" :key="car.id">
+              <article class="car-card">
+                <header class="car-card-header">
+                  <h3 x-text="car.make + ' ' + car.model"></h3>
+                  <span class="price" x-text="formatPrice(car.price)"></span>
+                </header>
+                <p class="car-meta">
+                  <span x-text="car.year"></span>
+                  <span aria-hidden="true">·</span>
+                  <span x-text="formatMiles(car.mileage)"></span>
+                </p>
+                <p class="car-description" x-text="car.description || 'No description provided.'"></p>
+                <template x-if="user">
+                  <div class="card-actions">
+                    <button type="button" class="btn btn-secondary btn-small" @click="editCar(car)">Edit</button>
+                    <button type="button" class="btn btn-danger btn-small" @click="deleteCar(car)">Delete</button>
+                  </div>
+                </template>
+              </article>
+            </template>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

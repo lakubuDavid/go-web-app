@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Example env files and test fixtures"
+paths = [
+  '''\.env\.example$''',
+  '''internal/db/testdata/.*''',
+]

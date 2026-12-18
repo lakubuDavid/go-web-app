@@ -1,0 +1,57 @@
+[tools]
+go = "1.27"
+"github:pressly/goose" = "latest"
+lefthook = "latest"
+gitleaks = "latest"
+usql = "latest"
+
+[env]
+_.file = [".env", ".env.local"]
+COMMENTCHECK_CONFIG = "commentcheck.toml"
+COMMENTCHECK_FAIL_ON = "warn"
+
+[tasks."db:create"]
+usage = 'arg "<name>" help="Migration name"'
+run = 'mkdir -p internal/db/migrations && goose -dir internal/db/migrations create "${usage_name?}" sql'
+
+[tasks."db:up"]
+run = [
+  "goose -dir lib/auth/migrations -table goose_auth_version up",
+  "goose -dir internal/db/migrations up",
+]
+
+[tasks."db:down"]
+run = [
+  "goose -dir internal/db/migrations down",
+  "goose -dir lib/auth/migrations -table goose_auth_version down",
+]
+
+[tasks."db:status"]
+run = [
+  "goose -dir internal/db/migrations status",
+  "goose -dir lib/auth/migrations -table goose_auth_version status",
+]
+
+[tasks."db:seed"]
+run = 'usql "${DATABASE_URL}" -f internal/db/seed.sql'
+
+[tasks.hooks]
+run = "lefthook install"
+
+[tasks.scaffold]
+usage = '''
+arg "<entity>" help="Entity name, e.g. car or blogPost"
+flag "--fields <fields>" help="Comma-separated fields, e.g. name:string,price:int"
+flag "--dir <dir>" default="." help="Project root directory"
+flag "--force" help="Overwrite existing files"
+'''
+run = '''
+if [ -n "${usage_fields:-}" ]; then
+  go run ./scripts/scaffold "${usage_entity}" --dir "${usage_dir}" --fields "${usage_fields}" ${usage_force:+--force}
+else
+  go run ./scripts/scaffold "${usage_entity}" --dir "${usage_dir}" ${usage_force:+--force}
+fi
+'''
+
+[tasks."check:comments"]
+run = "go run ./scripts/commentcheck --staged"

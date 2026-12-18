@@ -1,0 +1,140 @@
+package routes
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+{{TIME_IMPORT}}
+	"github.com/danielgtaylor/huma/v2"
+
+	"{{MODULE}}/internal/models"
+	"{{MODULE}}/internal/services"
+)
+
+type list{{PluralGo}}Input struct {
+	Limit  int `query:"limit" default:"100" minimum:"1" maximum:"500"`
+	Offset int `query:"offset" default:"0" minimum:"0"`
+}
+
+type {{entity}}IDInput struct {
+	ID string `path:"id" format:"uuid" doc:"{{Entity}} identifier"`
+}
+
+type {{entity}}Body struct {
+	{{Entity}} models.{{Entity}} `json:"{{entity}}"`
+}
+
+type {{pluralLower}}Body struct {
+	{{PluralGo}} []models.{{Entity}} `json:"{{pluralLower}}"`
+}
+
+type {{entity}}Response struct {
+	Body {{entity}}Body
+}
+
+type list{{PluralGo}}Response struct {
+	Body {{pluralLower}}Body
+}
+
+type create{{Entity}}Request struct {
+	Body struct {
+{{BODY_FIELDS}}	}
+}
+
+type update{{Entity}}Request struct {
+	ID   string `path:"id" format:"uuid" doc:"{{Entity}} identifier"`
+	Body struct {
+{{BODY_FIELDS}}	}
+}
+
+// Register{{Entity}}Routes mounts CRUD operations for {{pluralLower}}.
+func Register{{Entity}}Routes(api huma.API, svc *services.{{Entity}}Service, log *slog.Logger) {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-{{pluralKebab}}",
+		Method:      http.MethodGet,
+		Path:        "/{{pluralKebab}}",
+		Summary:     "List {{pluralLower}}",
+		Tags:        []string{"{{pluralKebab}}"},
+	}, func(ctx context.Context, in *list{{PluralGo}}Input) (*list{{PluralGo}}Response, error) {
+		{{pluralLower}}, err := svc.List{{PluralGo}}(ctx, in.Limit, in.Offset)
+		if err != nil {
+			return nil, write{{Entity}}Error(log, "list", err)
+		}
+		return &list{{PluralGo}}Response{Body: {{pluralLower}}Body{{{PluralGo}}: {{pluralLower}}}}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-{{kebab}}",
+		Method:      http.MethodGet,
+		Path:        "/{{pluralKebab}}/{id}",
+		Summary:     "Get a {{entity}}",
+		Tags:        []string{"{{pluralKebab}}"},
+		Errors:      []int{http.StatusNotFound},
+	}, func(ctx context.Context, in *{{entity}}IDInput) (*{{entity}}Response, error) {
+		{{entity}}, err := svc.Get{{Entity}}(ctx, models.{{Entity}}ID(in.ID))
+		if err != nil {
+			return nil, write{{Entity}}Error(log, "get", err)
+		}
+		return &{{entity}}Response{Body: {{entity}}Body{{{Entity}}: {{entity}}}}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "create-{{kebab}}",
+		Method:        http.MethodPost,
+		Path:          "/{{pluralKebab}}",
+		Summary:       "Create a {{entity}}",
+		Tags:          []string{"{{pluralKebab}}"},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *create{{Entity}}Request) (*{{entity}}Response, error) {
+		{{entity}}, err := svc.Create{{Entity}}(ctx, models.Create{{Entity}}Params{
+{{CREATE_PARAMS}}		})
+		if err != nil {
+			return nil, write{{Entity}}Error(log, "create", err)
+		}
+		return &{{entity}}Response{Body: {{entity}}Body{{{Entity}}: {{entity}}}}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "update-{{kebab}}",
+		Method:      http.MethodPut,
+		Path:        "/{{pluralKebab}}/{id}",
+		Summary:     "Update a {{entity}}",
+		Tags:        []string{"{{pluralKebab}}"},
+		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity},
+	}, func(ctx context.Context, in *update{{Entity}}Request) (*{{entity}}Response, error) {
+		{{entity}}, err := svc.Update{{Entity}}(ctx, models.{{Entity}}{
+			ID: models.{{Entity}}ID(in.ID),
+{{UPDATE_FIELDS}}		})
+		if err != nil {
+			return nil, write{{Entity}}Error(log, "update", err)
+		}
+		return &{{entity}}Response{Body: {{entity}}Body{{{Entity}}: {{entity}}}}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "delete-{{kebab}}",
+		Method:        http.MethodDelete,
+		Path:          "/{{pluralKebab}}/{id}",
+		Summary:       "Delete a {{entity}}",
+		Tags:          []string{"{{pluralKebab}}"},
+		DefaultStatus: http.StatusNoContent,
+		Errors:        []int{http.StatusNotFound},
+	}, func(ctx context.Context, in *{{entity}}IDInput) (*struct{}, error) {
+		if err := svc.Delete{{Entity}}(ctx, models.{{Entity}}ID(in.ID)); err != nil {
+			return nil, write{{Entity}}Error(log, "delete", err)
+		}
+		return &struct{}{}, nil
+	})
+}
+
+func write{{Entity}}Error(log *slog.Logger, action string, err error) error {
+	if errors.Is(err, models.Err{{Entity}}NotFound) {
+		return huma.Error404NotFound("{{entity}} not found")
+	}
+	if log != nil {
+		log.Error("routes: {{entity}} "+action, "error", err)
+	}
+	return huma.Error500InternalServerError("internal error")
+}
