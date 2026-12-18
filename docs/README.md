@@ -31,7 +31,8 @@ pushes touching `docs/`.
 
 | Path | Purpose |
 |---|---|
-| `hugo.yaml` | Site configuration and menus |
+| `hugo.yaml` | Site configuration and menus (full-width layout) |
+| `assets/css/custom.css` | Extra styles appended to the Hextra bundle (content fills available width) |
 | `content/_index.md` | Landing page |
 | `content/docs/_index.md` | Documentation index |
 | `content/docs/overview.md` | Feature matrix and overview |

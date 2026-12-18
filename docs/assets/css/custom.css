@@ -1,0 +1,4 @@
+/* Fill the available width between the sidebars instead of the 72rem default. */
+:root {
+  --hextra-max-content-width: 100%;
+}

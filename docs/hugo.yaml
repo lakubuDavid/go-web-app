@@ -38,10 +38,14 @@ menu:
         type: search
 
 params:
+  page:
+    width: full
   navbar:
+    width: full
     displayTitle: true
     displayLogo: false
   footer:
+    width: full
     displayCopyright: false
     displayPoweredBy: true
   theme:
