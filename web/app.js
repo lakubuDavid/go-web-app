@@ -28,6 +28,7 @@ document.addEventListener('alpine:init', () => {
 
     async init() {
       this.route = currentRoute();
+      await this.ensureCsrf();
       if (this.route === 'verify') {
         this.verifying = true;
         await this.verifyEmail();
@@ -50,8 +51,26 @@ document.addEventListener('alpine:init', () => {
       });
     },
 
+    async ensureCsrf() {
+      if (readCookie('csrf')) {
+        return;
+      }
+      try {
+        await this.api('/auth/csrf');
+      } catch {
+        // CSRF is optional in custom auth setups.
+      }
+    },
+
     async api(path, options = {}) {
       const init = { credentials: 'same-origin', ...options };
+      const method = (init.method || 'GET').toUpperCase();
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+        const token = readCookie('csrf');
+        if (token) {
+          init.headers = { 'X-CSRF-Token': token, ...(init.headers || {}) };
+        }
+      }
       if (init.body !== undefined && typeof init.body !== 'string' && !(init.body instanceof FormData)) {
         init.headers = { 'Content-Type': 'application/json', ...(init.headers || {}) };
         init.body = JSON.stringify(init.body);
@@ -179,6 +198,9 @@ document.addEventListener('alpine:init', () => {
     },
 
     editCar(car) {
+      if (!this.canManage(car)) {
+        return;
+      }
       this.editingId = car.id;
       this.carForm = {
         make: car.make,
@@ -192,6 +214,10 @@ document.addEventListener('alpine:init', () => {
       this.formError = '';
       this.showForm = true;
       this.focusForm();
+    },
+
+    canManage(car) {
+      return Boolean(this.user && (this.user.role === 'admin' || car.sellerId === this.user.id));
     },
 
     closeForm() {
@@ -279,6 +305,8 @@ document.addEventListener('alpine:init', () => {
           this.showForm = false;
           this.editingId = null;
           this.authError = 'Please sign in again to save listings.';
+        } else if (err.status === 403) {
+          this.formError = 'You can only edit your own listings.';
         } else {
           this.formError = err.message || 'Could not save the listing.';
         }
@@ -288,7 +316,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     async deleteCar(car) {
-      if (!window.confirm(`Delete ${car.make} ${car.model}?`)) {
+      if (!this.canManage(car) || !window.confirm(`Delete ${car.make} ${car.model}?`)) {
         return;
       }
       this.error = '';
@@ -300,6 +328,8 @@ document.addEventListener('alpine:init', () => {
         if (err.status === 401) {
           this.user = null;
           this.error = 'Please sign in again to delete listings.';
+        } else if (err.status === 403) {
+          this.error = 'You can only delete your own listings.';
         } else {
           this.error = err.message || 'Could not delete the listing.';
         }
@@ -387,6 +417,17 @@ function emptyCarForm() {
     description: '',
     imageUrl: '',
   };
+}
+
+function readCookie(name) {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const entry = part.trim();
+    if (entry.startsWith(prefix)) {
+      return decodeURIComponent(entry.slice(prefix.length));
+    }
+  }
+  return '';
 }
 
 function currentRoute() {

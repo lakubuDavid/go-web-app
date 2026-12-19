@@ -48,6 +48,11 @@ type Config struct {
 	CookieSecure   bool
 	CookieSameSite http.SameSite
 
+	// CSRFEnabled requires a matching X-CSRF-Token header on cookie-session
+	// mutations. Bearer clients are unaffected.
+	CSRFEnabled    bool
+	CSRFCookieName string
+
 	// Transports lists the accepted credential transports: cookie and/or bearer.
 	Transports []string
 
@@ -87,6 +92,8 @@ func DefaultConfig() Config {
 		CookieName:     "session",
 		CookieSecure:   false,
 		CookieSameSite: http.SameSiteLaxMode,
+		CSRFEnabled:    true,
+		CSRFCookieName: "csrf",
 		Transports:     []string{TransportCookie, TransportBearer},
 		PasswordMin:    12,
 		PasswordMax:    128,
@@ -124,6 +131,7 @@ func OverlayEnv(cfg Config) (Config, error) {
 	setString(&cfg.Secret, "AUTH_SECRET")
 	setString(&cfg.JWTKeyFile, "AUTH_JWT_KEY_FILE")
 	setString(&cfg.CookieName, "AUTH_COOKIE_NAME")
+	setString(&cfg.CSRFCookieName, "AUTH_CSRF_COOKIE_NAME")
 	setString(&cfg.DefaultRole, "AUTH_DEFAULT_ROLE")
 
 	if v := os.Getenv("AUTH_JWT_ALG"); v != "" {
@@ -162,6 +170,9 @@ func OverlayEnv(cfg Config) (Config, error) {
 	}
 
 	if cfg.CookieSecure, err = envBool("AUTH_COOKIE_SECURE", cfg.CookieSecure); err != nil {
+		return Config{}, err
+	}
+	if cfg.CSRFEnabled, err = envBool("AUTH_CSRF", cfg.CSRFEnabled); err != nil {
 		return Config{}, err
 	}
 	if cfg.RequireVerifiedEmail, err = envBool("AUTH_REQUIRE_VERIFIED", cfg.RequireVerifiedEmail); err != nil {
@@ -251,6 +262,14 @@ func (c Config) Validate() error {
 	}
 	if c.CookieEnabled() && c.CookieName == "" {
 		return errors.New("auth: cookie transport requires a cookie name")
+	}
+	if c.CSRFEnabled {
+		if c.CSRFCookieName == "" {
+			return errors.New("auth: csrf cookie name cannot be empty")
+		}
+		if c.CookieEnabled() && c.CSRFCookieName == c.CookieName {
+			return errors.New("auth: csrf cookie name must differ from session cookie name")
+		}
 	}
 	return nil
 }

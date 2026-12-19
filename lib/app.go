@@ -173,6 +173,7 @@ func (a *App) SetupMiddlewares(cfg Config) error {
 		middlewares.RequestLog(cfg.Logging, a.Log),
 		middlewares.RateLimit(limiter, cfg.RateLimit, a.Log),
 		middlewares.Audit(auditor),
+		auth.CSRF(cfg.Auth),
 		middlewares.Recover(a.Log),
 		middlewares.Cache(cache, cfg.Cache, a.Log),
 	)})

@@ -14,6 +14,8 @@ import (
 	_ "modernc.org/sqlite"
 
 	"go.lakubudavid.me/go-web-app/lib/auth"
+	"go.lakubudavid.me/go-web-app/lib/jobs"
+	"go.lakubudavid.me/go-web-app/lib/logging"
 	"go.lakubudavid.me/go-web-app/lib/middlewares"
 	"go.lakubudavid.me/go-web-app/lib/models"
 	"go.lakubudavid.me/go-web-app/lib/uploads"
@@ -29,6 +31,8 @@ func TestConfigFromEnvDefaultsAndOptions(t *testing.T) {
 	t.Setenv("RATELIMIT_LIMIT", "10")
 	t.Setenv("CACHE_ENABLED", "true")
 	t.Setenv("UPLOADS_ENABLED", "true")
+	t.Setenv("JOBS_ENABLED", "true")
+	t.Setenv("LOG_OUTPUT", "stdout")
 
 	cfg, err := ConfigFromEnv(
 		WithName("demo"),
@@ -36,6 +40,8 @@ func TestConfigFromEnvDefaultsAndOptions(t *testing.T) {
 		WithCache(func(c *middlewares.CacheConfig) { c.KeyBy = "path+user" }),
 		WithAuth(func(c *auth.Config) { c.Audience = "api" }),
 		WithUploads(func(c *uploads.Config) { c.Dir = "./custom-uploads" }),
+		WithJobs(func(c *jobs.Config) { c.Queue = "demo-jobs" }),
+		WithLogs(func(c *logging.Config) { c.File = "demo.log" }),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -58,6 +64,9 @@ func TestConfigFromEnvDefaultsAndOptions(t *testing.T) {
 	}
 	if !cfg.Uploads.Enabled || cfg.Uploads.Dir != "./custom-uploads" {
 		t.Errorf("uploads config = %+v", cfg.Uploads)
+	}
+	if !cfg.Jobs.Enabled || cfg.Jobs.Queue != "demo-jobs" || cfg.Logs.Output != "stdout" || cfg.Logs.File != "demo.log" {
+		t.Errorf("jobs/logs config = %+v / %+v", cfg.Jobs, cfg.Logs)
 	}
 }
 

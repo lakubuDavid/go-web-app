@@ -51,8 +51,16 @@ func (s *CarService) CreateCar(ctx context.Context, in models.CreateCarParams) (
 	return car, nil
 }
 
-// UpdateCar updates a listing.
-func (s *CarService) UpdateCar(ctx context.Context, car models.Car) (models.Car, error) {
+// UpdateCar updates a listing owned by actorID. Admins may edit any listing.
+func (s *CarService) UpdateCar(ctx context.Context, car models.Car, actorID string, admin bool) (models.Car, error) {
+	existing, err := models.GetCar(ctx, s.db, car.ID)
+	if err != nil {
+		return models.Car{}, fmt.Errorf("services: update car %s: %w", car.ID, err)
+	}
+	if !admin && existing.SellerID != actorID {
+		return models.Car{}, models.ErrCarForbidden
+	}
+	car.SellerID = existing.SellerID
 	updated, err := models.UpdateCar(ctx, s.db, car)
 	if err != nil {
 		return models.Car{}, fmt.Errorf("services: update car %s: %w", car.ID, err)
@@ -60,8 +68,15 @@ func (s *CarService) UpdateCar(ctx context.Context, car models.Car) (models.Car,
 	return updated, nil
 }
 
-// DeleteCar deletes a listing.
-func (s *CarService) DeleteCar(ctx context.Context, id models.CarID) error {
+// DeleteCar deletes a listing owned by actorID. Admins may delete any listing.
+func (s *CarService) DeleteCar(ctx context.Context, id models.CarID, actorID string, admin bool) error {
+	existing, err := models.GetCar(ctx, s.db, id)
+	if err != nil {
+		return fmt.Errorf("services: delete car %s: %w", id, err)
+	}
+	if !admin && existing.SellerID != actorID {
+		return models.ErrCarForbidden
+	}
 	if err := models.DeleteCar(ctx, s.db, id); err != nil {
 		return fmt.Errorf("services: delete car %s: %w", id, err)
 	}

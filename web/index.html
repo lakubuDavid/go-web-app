@@ -216,7 +216,7 @@
                   <span x-text="formatMiles(car.mileage)"></span>
                 </p>
                 <p class="car-description" x-text="car.description || 'No description provided.'"></p>
-                <template x-if="user">
+                <template x-if="canManage(car)">
                   <div class="card-actions">
                     <button type="button" class="btn btn-secondary btn-small" @click="editCar(car)">Edit</button>
                     <button type="button" class="btn btn-danger btn-small" @click="deleteCar(car)">Delete</button>

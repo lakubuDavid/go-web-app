@@ -13,6 +13,7 @@ import (
 	"go.lakubudavid.me/go-web-app/internal/routes"
 	"go.lakubudavid.me/go-web-app/lib"
 	"go.lakubudavid.me/go-web-app/lib/auth"
+	"go.lakubudavid.me/go-web-app/lib/logging"
 	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
 
@@ -36,13 +37,11 @@ func run() error {
 		return err
 	}
 
-	var handler slog.Handler
-	if cfg.IsDev() {
-		handler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
-	} else {
-		handler = slog.NewJSONHandler(os.Stdout, nil)
+	log, logCloser, err := logging.New(cfg.Logs)
+	if err != nil {
+		return err
 	}
-	log := slog.New(handler)
+	defer func() { _ = logCloser.Close() }()
 
 	a := app.New(cfg)
 	a.SetLogger(log)
@@ -73,6 +72,24 @@ func run() error {
 	}); err != nil {
 		return err
 	}
+
+	jobsCtx, stopJobs := context.WithCancel(context.Background())
+	jobsDone := make(chan struct{})
+	if a.Jobs.Enabled() {
+		go func() {
+			defer close(jobsDone)
+			if err := a.Jobs.Run(jobsCtx); err != nil {
+				log.Error("jobs: worker stopped", "error", err)
+			}
+		}()
+	} else {
+		close(jobsDone)
+	}
+	defer func() {
+		stopJobs()
+		<-jobsDone
+		_ = a.Jobs.Close()
+	}()
 
 	a.Run()
 	return nil

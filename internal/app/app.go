@@ -5,6 +5,7 @@ import (
 
 	"go.lakubudavid.me/go-web-app/internal/services"
 	"go.lakubudavid.me/go-web-app/lib"
+	"go.lakubudavid.me/go-web-app/lib/jobs"
 	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
 
@@ -14,6 +15,7 @@ type App struct {
 
 	CarService *services.CarService
 	Uploads    *uploads.Service
+	Jobs       *jobs.Service
 
 	cfg lib.Config
 }
@@ -38,5 +40,10 @@ func (a *App) InitServices() error {
 		return err
 	}
 	a.Uploads = uploadSvc
+	jobsSvc, err := jobs.New(a.cfg.Jobs, a.Log)
+	if err != nil {
+		return err
+	}
+	a.Jobs = jobsSvc
 	return nil
 }

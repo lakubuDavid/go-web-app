@@ -50,7 +50,7 @@ Frontend code that will be served as is
 - `lib.ConfigFromEnv(lib.WithRateLimit(func(c *middlewares.RateLimitConfig) { c.Limit = 50 }))` overlays env then options, then validates once
 - Every package that owns config exposes `DefaultConfig()`, `ConfigFromEnv()`, `Validate()`; env-only parsers (`auth.OverlayEnv`) skip validation so code options can fill required values (e.g. `AUTH_SECRET`) before the single final `Validate()`
 - Invalid values fail at startup, never at first request
-- Root config sections: `Database`, `Auth`, `OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`, `Uploads`; options: `WithDatabase`, `WithAuth`, `WithOpenAPI`, `WithRateLimit`, `WithCache`, `WithLogging`, `WithAudit`, `WithUploads`
+- Root config sections: `Database`, `Auth`, `OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`, `Uploads`, `Jobs`, `Logs`; options: `WithDatabase`, `WithAuth`, `WithOpenAPI`, `WithRateLimit`, `WithCache`, `WithLogging`, `WithAudit`, `WithUploads`, `WithJobs`, `WithLogs`
 
 ### Migrations
 - Project migrations live in `internal/db/migrations` (goose, `mise run db:create <name>`)
@@ -243,6 +243,21 @@ func RegisterCarRoutes(app *app.App) {
 - Protected: `lib.NewApp` installs a middleware before Huma registers its routes that gates only those paths with `auth.RequireAuth` (cookie or bearer), so non-docs routes and auth routes stay untouched; it fails closed with `503` if auth was not initialized
 - Docs requests still flow through the app middleware chain, so `RequestLog` sees the authenticated user when protected
 
+### Logging output and rotation
+- `lib/logging` builds the application `*slog.Logger` used by `cmd`, request logging and audit
+- Env: `LOG_LEVEL` (`debug|info|warn|error`), `LOG_FORMAT` (`json|text`), `LOG_OUTPUT` (`file|stdout|both`, default `file`), `LOG_DIR=./data/logs`, `LOG_FILE=app.log`
+- Default destination is `./data/logs/app.log` (`0750` dir, `0600` file); `LOG_OUTPUT=stdout` or `both` tees to stdout
+- Rotation is opt-in: `LOG_ROTATION=true` enables size-based rotation with `LOG_MAX_SIZE_MB`, `LOG_MAX_BACKUPS`, `LOG_MAX_AGE_DAYS`, `LOG_COMPRESS`; rotation off uses a plain append file
+- `LOGGING_*` remains the request-log middleware config; `LOG_*` controls the shared `slog` destination and level
+
+### Jobs and workflows
+- `lib/jobs` is an opt-in Redis-backed job queue and sequential workflow engine (`JOBS_ENABLED=false` by default); `JOBS_REDIS_URL` falls back to `REDIS_URL`
+- Queue keys are scoped by `JOBS_QUEUE` (`jobs:{queue}:ready|processing|delayed|leases|dead|job:{id}`); jobs are pushed to a ready list, moved to processing by polling `RPopLPush`, claimed with a lease, and acked/dead-lettered via Lua scripts
+- Handlers: `job, err := jobs.New(cfg, log)`, `job.Register("email.send", handler)`, `job.Enqueue(ctx, "email.send", payload, jobs.WithDelay(...), jobs.WithMaxRetries(...))`, `job.Run(ctx)`; `Run` blocks until cancellation and drains in-flight handlers; dispatchers can be separate processes
+- Delivery is at-least-once. Failures retry with exponential backoff (`JOBS_BACKOFF` to `JOBS_MAX_BACKOFF`) while `attempts <= max_retries`; exhausted jobs go to the dead list with `last_error`; expired visibility leases (`JOBS_VISIBILITY_TIMEOUT`) are returned to ready by the maintenance loop (`JOBS_POLL_INTERVAL`)
+- Workflows: `RegisterWorkflow(jobs.Workflow{Name, Steps})`, `StartWorkflow(ctx, name, input) (id, error)`, `WorkflowStatus(ctx, id)`; state is stored in Redis for `JOBS_WORKFLOW_TTL` and each completed step is persisted, so retries resume from the failed step. Steps receive/return JSON and must be idempotent. Workflows run sequentially in one job named `__workflow.run`
+- Template app owns `App.Jobs *jobs.Service` and starts/stops its worker around `a.Run()`; add handlers/workflows before `Run`, and call `StartWorkflow`/`Enqueue` from routes/services
+
 ### Middlewares
 - Builtin middleware package `lib/middlewares`; every middleware is a plain `func(http.Handler) http.Handler`, so it composes with chi, with `net/http`, and per route:
 ```go
@@ -253,7 +268,7 @@ app.Router.With(
 ).Get("/api/me", handler)
 ```
 - Huma operations get the same behavior two ways: the global chain installed by `SetupMiddlewares` wraps every route (including huma), or inline `Middlewares: huma.Middlewares{RateLimitHuma(api, ...)}` on specific operations
-- `lib.App.SetupMiddlewares(cfg)` installs the default global chain in this order: `RequestID`, `RequestLog`, `RateLimit`, `Audit`, `Recover`, `Cache`; each checks its `Enabled` flag. `Recover` sits inside logging and audit so panics still produce a 500 request log and audit event
+- `lib.App.SetupMiddlewares(cfg)` installs the default global chain in this order: `RequestID`, `RequestLog`, `RateLimit`, `Audit`, `CSRF`, `Recover`, `Cache`; each checks its `Enabled` flag. `Recover` sits inside logging and audit so panics still produce a 500 request log and audit event; CSRF rejections are also logged/audited
 - `app.Run()` starts the HTTP server through Huma's CLI (`humacli`), parsing `--host`/`--port` or `SERVICE_HOST`/`SERVICE_PORT`, and handles `SIGINT`/`SIGTERM` with a 10s graceful shutdown
 - `middlewares.Chain(a, b, c)` composes explicitly; first argument is outermost
 
@@ -303,6 +318,7 @@ app.Router.With(
   - Email links point to the frontend routes `/verify-email?token=...` and `/reset-password?token=...` under `AUTH_BASE_URL`; the SPA consumes the token and calls the `POST` API endpoints (the template app implements both routes)
   - `Set-Cookie` is returned through a huma output field `SetCookie []string \`header:"Set-Cookie"\``; no raw `ResponseWriter` needed
   - Password hashes never appear in JSON responses
+- CSRF: `AUTH_CSRF=true` by default; `auth.CSRF(cfg.Auth)` is in the global chain and enforces double-submit protection on unsafe cookie-session requests (readable `csrf` cookie + `X-CSRF-Token` header, constant-time compare); bearer requests, anonymous requests and `AUTH_CSRF=false` bypass; safe requests issue the cookie; `GET /auth/csrf` returns `{csrfToken}` and issues the cookie via helper when middleware is not installed
 - Guards: `auth.RequireAuth`, `auth.Optional`, `auth.RequireRole(roles...)` for chi routers; `auth.HumaMiddleware`, `auth.HumaOptional`, `auth.HumaRequireRole` for huma operations. They depend on `auth.Authenticator` (`AuthenticateAccessToken`, `AuthenticateSession`, `Config()`), which `*auth.Service` satisfies
 - `auth.PrincipalFromContext(ctx)` works for both chi and huma middleware; huma uses `huma.WithValue` to propagate the principal
 - Email: `Sender` interface with `LogSender` default (links are logged in development); plug SMTP/Resend via `WithSender`
@@ -332,11 +348,12 @@ app.Router.With(
 - `cmd/api/main.go` uses SQLite (`modernc.org/sqlite`), `lib.ConfigFromEnv`, `app.New`, `InitServices`, `SetupMiddlewares`, `auth.RegisterRoutes`, `routes.RegisterCarRoutes`, `lib.WithStaticServer` and then `a.Run()` through `humacli` (host/port flags or `SERVICE_HOST`/`SERVICE_PORT`, graceful `SIGINT`/`SIGTERM`)
 - API: `GET /api/cars`, `GET /api/cars/{id}` public; `POST /api/cars`, `PUT /api/cars/{id}`, `DELETE /api/cars/{id}` require a session cookie or bearer token via `auth.HumaMiddleware`; uploads are wired through `internal/app` and `uploads.RegisterRoutes` (see File uploads)
 - Auth API routes are mounted at `/auth/*`; the SPA at `/` handles `/verify-email?token=...` and `/reset-password?token=...` and calls the auth POST endpoints
+- Cars have `sellerId`; `POST` sets it from the auth principal, and `PUT`/`DELETE` allow only the owner or an `admin` (`models.ErrCarForbidden` -> `403`); the SPA only shows Edit/Delete when `canManage(car)`
 - The SPA uses the Clean design tokens (white surface, #3B82F6 primary accent, 8pt spacing, Roboto/Poppins/Inconsolata, 44px controls, visible focus, reduced-motion support) and has loading, empty, error, signed-out and signed-in states
 - Cache is wired with the default in-memory store (`CACHE_ENABLED=true` in `.env.example`); entries are TTL-based and shared cache entries skip cookie/authorization requests, so mutations are not invalidated immediately (use a short TTL or disable cache per route when that matters)
 - Migrations: `lib/auth/migrations/00001_auth.sql` (table `goose_auth_version`) and `internal/db/migrations/00001_cars.sql`
 - Seed: `internal/db/seed.sql` (SQLite-idempotent `INSERT OR IGNORE` + image URL backfill) adds six listings with Unsplash images and the demo account `seller@example.com` / `correct horse battery staple`; `mise run db:seed` runs it with `usql` against `DATABASE_URL`
-- Local data lives under `./data/db/app.db` and `./data/uploads` (gitignored); `mise run db:up` creates the SQLite parent directory before migrations
+- Local data lives under `./data/db/app.db`, `./data/uploads`, `./data/logs/app.log` (gitignored); `mise run db:up` creates the SQLite parent directory before migrations
 - Run:
 ```sh
 cp .env.example .env.local

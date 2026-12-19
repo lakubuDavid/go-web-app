@@ -103,6 +103,10 @@ func RegisterCarRoutes(a *app.App) {
 		Errors:        []int{http.StatusUnauthorized, http.StatusUnprocessableEntity},
 		Middlewares:   huma.Middlewares{auth.HumaMiddleware(api, a.Auth, log)},
 	}, func(ctx context.Context, in *createCarRequest) (*carResponse, error) {
+		p, err := auth.RequirePrincipal(ctx)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("unauthorized")
+		}
 		car, err := svc.CreateCar(ctx, models.CreateCarParams{
 			Make:        in.Body.Make,
 			Model:       in.Body.Model,
@@ -111,6 +115,7 @@ func RegisterCarRoutes(a *app.App) {
 			Mileage:     in.Body.Mileage,
 			Description: in.Body.Description,
 			ImageURL:    in.Body.ImageURL,
+			SellerID:    string(p.UserID),
 		})
 		if err != nil {
 			return nil, writeCarError(log, "create", err)
@@ -124,9 +129,13 @@ func RegisterCarRoutes(a *app.App) {
 		Path:        "/api/cars/{id}",
 		Summary:     "Update a car listing",
 		Tags:        []string{"cars"},
-		Errors:      []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusUnprocessableEntity},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusUnprocessableEntity},
 		Middlewares: huma.Middlewares{auth.HumaMiddleware(api, a.Auth, log)},
 	}, func(ctx context.Context, in *updateCarRequest) (*carResponse, error) {
+		p, err := auth.RequirePrincipal(ctx)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("unauthorized")
+		}
 		car, err := svc.UpdateCar(ctx, models.Car{
 			ID:          models.CarID(in.ID),
 			Make:        in.Body.Make,
@@ -136,7 +145,7 @@ func RegisterCarRoutes(a *app.App) {
 			Mileage:     in.Body.Mileage,
 			Description: in.Body.Description,
 			ImageURL:    in.Body.ImageURL,
-		})
+		}, string(p.UserID), p.HasRole("admin"))
 		if err != nil {
 			return nil, writeCarError(log, "update", err)
 		}
@@ -150,10 +159,14 @@ func RegisterCarRoutes(a *app.App) {
 		Summary:       "Delete a car listing",
 		Tags:          []string{"cars"},
 		DefaultStatus: http.StatusNoContent,
-		Errors:        []int{http.StatusUnauthorized, http.StatusNotFound},
+		Errors:        []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
 		Middlewares:   huma.Middlewares{auth.HumaMiddleware(api, a.Auth, log)},
 	}, func(ctx context.Context, in *carIDInput) (*struct{}, error) {
-		if err := svc.DeleteCar(ctx, models.CarID(in.ID)); err != nil {
+		p, err := auth.RequirePrincipal(ctx)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("unauthorized")
+		}
+		if err := svc.DeleteCar(ctx, models.CarID(in.ID), string(p.UserID), p.HasRole("admin")); err != nil {
 			return nil, writeCarError(log, "delete", err)
 		}
 		return &struct{}{}, nil
@@ -163,6 +176,9 @@ func RegisterCarRoutes(a *app.App) {
 func writeCarError(log *slog.Logger, action string, err error) error {
 	if errors.Is(err, models.ErrCarNotFound) {
 		return huma.Error404NotFound("car not found")
+	}
+	if errors.Is(err, models.ErrCarForbidden) {
+		return huma.Error403Forbidden("you do not own this listing")
 	}
 	if log != nil {
 		log.Error("routes: car "+action, "error", err)

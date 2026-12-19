@@ -84,8 +84,8 @@ RULES.md                architecture and coding rules
 
 Configuration precedence is code options > environment variables >
 `DefaultConfig()`. Invalid values fail at startup. See `.env.example` for the
-full list of `DATABASE_*`, `AUTH_*`, `OPENAPI_*`, `RATELIMIT_*`, `CACHE_*`,
-`LOGGING_*` and `AUDIT_*` settings.
+full list of `DATABASE_*`, `AUTH_*`, `OPENAPI_*`, `LOG_*`, `RATELIMIT_*`, `CACHE_*`,
+`LOGGING_*`, `AUDIT_*`, `UPLOADS_*` and `JOBS_*` settings.
 
 ## Architecture
 

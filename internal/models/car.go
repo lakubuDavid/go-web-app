@@ -18,6 +18,9 @@ type CarID string
 // ErrCarNotFound reports a missing listing.
 var ErrCarNotFound = errors.New("models: car not found")
 
+// ErrCarForbidden reports a listing owned by another user.
+var ErrCarForbidden = errors.New("models: car forbidden")
+
 // Car is a car listing.
 type Car struct {
 	ID          CarID     `json:"id" doc:"Car listing identifier" format:"uuid"`
@@ -28,6 +31,7 @@ type Car struct {
 	Mileage     int       `json:"mileage" doc:"Mileage in miles" minimum:"0"`
 	Description string    `json:"description" doc:"Listing description" maxLength:"2000"`
 	ImageURL    string    `json:"imageUrl" doc:"Listing image URL" maxLength:"2048"`
+	SellerID    string    `json:"sellerId" doc:"Owner user identifier"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
@@ -41,9 +45,10 @@ type CreateCarParams struct {
 	Mileage     int
 	Description string
 	ImageURL    string
+	SellerID    string
 }
 
-const carColumns = "id, make, model, year, price, mileage, description, image_url, created_at, updated_at"
+const carColumns = "id, make, model, year, price, mileage, description, image_url, seller_id, created_at, updated_at"
 
 // NewCarID returns a UUIDv7 car identifier.
 func NewCarID() (CarID, error) {
@@ -99,8 +104,8 @@ func CreateCar(ctx context.Context, q libmodels.Querier, in CreateCarParams) (Ca
 		return Car{}, err
 	}
 	now := time.Now().UTC()
-	if _, err := q.ExecContext(ctx, "INSERT INTO cars (id, make, model, year, price, mileage, description, image_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		id, in.Make, in.Model, in.Year, in.Price, in.Mileage, in.Description, in.ImageURL, now, now); err != nil {
+	if _, err := q.ExecContext(ctx, "INSERT INTO cars (id, make, model, year, price, mileage, description, image_url, seller_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		id, in.Make, in.Model, in.Year, in.Price, in.Mileage, in.Description, in.ImageURL, in.SellerID, now, now); err != nil {
 		return Car{}, fmt.Errorf("models: create car: %w", err)
 	}
 	return GetCar(ctx, q, id)
@@ -142,6 +147,6 @@ func DeleteCar(ctx context.Context, q libmodels.Querier, id CarID) error {
 
 func scanCar(scanner interface{ Scan(dest ...any) error }) (Car, error) {
 	var car Car
-	err := scanner.Scan(&car.ID, &car.Make, &car.Model, &car.Year, &car.Price, &car.Mileage, &car.Description, &car.ImageURL, &car.CreatedAt, &car.UpdatedAt)
+	err := scanner.Scan(&car.ID, &car.Make, &car.Model, &car.Year, &car.Price, &car.Mileage, &car.Description, &car.ImageURL, &car.SellerID, &car.CreatedAt, &car.UpdatedAt)
 	return car, err
 }

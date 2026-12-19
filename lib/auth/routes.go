@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -20,12 +21,42 @@ type userResponse struct {
 	User User `json:"user"`
 }
 
+type csrfResponse struct {
+	SetCookie []string `header:"Set-Cookie"`
+	Body      struct {
+		CSRFToken string `json:"csrfToken"`
+	}
+}
+
 // RegisterRoutes mounts the auth operations on the huma API. Every route is
 // public except the ones that read the caller identity, which carry the huma
 // middleware inline.
 func RegisterRoutes(api huma.API, deps Deps) {
 	svc := deps.Service
 	cfg := svc.Config()
+
+	if cfg.CSRFEnabled {
+		huma.Register(api, huma.Operation{
+			OperationID: "csrf-token",
+			Method:      http.MethodGet,
+			Path:        "/auth/csrf",
+			Summary:     "Return the CSRF token for cookie-authenticated mutations",
+			Tags:        []string{"auth"},
+		}, func(ctx context.Context, _ *struct{}) (*csrfResponse, error) {
+			token := CSRFTokenFromContext(ctx)
+			out := &csrfResponse{}
+			if token == "" {
+				var err error
+				token, err = NewOpaqueToken()
+				if err != nil {
+					return nil, deps.problem(err)
+				}
+				out.SetCookie = []string{cfg.CSRFCookieHeader(token, time.Now())}
+			}
+			out.Body.CSRFToken = token
+			return out, nil
+		})
+	}
 
 	huma.Register(api, huma.Operation{
 		OperationID:   "sign-up",

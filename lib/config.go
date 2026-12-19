@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"go.lakubudavid.me/go-web-app/lib/auth"
+	"go.lakubudavid.me/go-web-app/lib/jobs"
+	"go.lakubudavid.me/go-web-app/lib/logging"
 	"go.lakubudavid.me/go-web-app/lib/middlewares"
 	"go.lakubudavid.me/go-web-app/lib/uploads"
 )
@@ -27,6 +29,8 @@ type Config struct {
 	Logging   middlewares.LoggingConfig
 	Audit     middlewares.AuditConfig
 	Uploads   uploads.Config
+	Jobs      jobs.Config
+	Logs      logging.Config
 }
 
 // DatabaseConfig selects the database driver and connection. The driver
@@ -78,6 +82,14 @@ func WithUploads(fn func(*uploads.Config)) ConfigOption {
 	return func(c *Config) { fn(&c.Uploads) }
 }
 
+func WithJobs(fn func(*jobs.Config)) ConfigOption {
+	return func(c *Config) { fn(&c.Jobs) }
+}
+
+func WithLogs(fn func(*logging.Config)) ConfigOption {
+	return func(c *Config) { fn(&c.Logs) }
+}
+
 // ConfigFromEnv starts from defaults, overlays environment variables, applies
 // code options, then validates the result once.
 func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
@@ -97,7 +109,7 @@ func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	logging, err := middlewares.LoggingConfigFromEnv()
+	requestLogging, err := middlewares.LoggingConfigFromEnv()
 	if err != nil {
 		return Config{}, err
 	}
@@ -106,6 +118,14 @@ func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
 		return Config{}, err
 	}
 	uploadsCfg, err := uploads.ConfigFromEnv()
+	if err != nil {
+		return Config{}, err
+	}
+	jobsCfg, err := jobs.ConfigFromEnv()
+	if err != nil {
+		return Config{}, err
+	}
+	logsCfg, err := logging.ConfigFromEnv()
 	if err != nil {
 		return Config{}, err
 	}
@@ -125,9 +145,11 @@ func ConfigFromEnv(opts ...ConfigOption) (Config, error) {
 		OpenAPI:   openAPI,
 		RateLimit: rateLimit,
 		Cache:     cache,
-		Logging:   logging,
+		Logging:   requestLogging,
 		Audit:     audit,
 		Uploads:   uploadsCfg,
+		Jobs:      jobsCfg,
+		Logs:      logsCfg,
 	}
 
 	if v := os.Getenv("DB_MAX_OPEN_CONNS"); v != "" {
@@ -176,6 +198,12 @@ func (c Config) Validate() error {
 		return err
 	}
 	if err := c.Uploads.Validate(); err != nil {
+		return err
+	}
+	if err := c.Jobs.Validate(); err != nil {
+		return err
+	}
+	if err := c.Logs.Validate(); err != nil {
 		return err
 	}
 	return nil
