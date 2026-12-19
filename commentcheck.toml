@@ -1,9 +1,23 @@
 # commentcheck.toml — rules for scripts/commentcheck
-# Precedence: CLI flags > env > this file.
-# Env: COMMENTCHECK_LEVEL, COMMENTCHECK_TAGS, COMMENTCHECK_EXCLUDE, COMMENTCHECK_FAIL_ON
-# Suppress a line with: //commentcheck:ignore or //commentcheck:ignore-next-line
+# Precedence: CLI flags > env > selected profile > base config.
+# Env: COMMENTCHECK_CONFIG, COMMENTCHECK_PROFILE, COMMENTCHECK_BRANCH,
+#      COMMENTCHECK_LEVEL, COMMENTCHECK_TAGS, COMMENTCHECK_EXCLUDE,
+#      COMMENTCHECK_FAIL_ON
+#
+# Profiles: a hook passes --profile commit or --profile push. If the current
+# branch has a matching "<profile>-<branch>" profile it wins, otherwise the
+# base "<profile>" applies. Rule levels accept warn, error or off.
+#
+# Suppress one line with a same-line marker, the next-line marker, or a
+# standalone directive that suppresses the following line:
+#   // TODO: ignored //commentcheck:ignore
+#   // commentcheck:ignore-next-line
+#   // FIXME: ignored
+#   // commentcheck:ignore
+#   // FIXME: God only knows how we will fix this
 
 level = "warn"   # default for tags without a rule
+fail_on = "warn" # exit 1 on warnings and errors; "error" ignores warnings
 
 [[rule]]
 tag = "TODO"
@@ -30,3 +44,26 @@ exclude = [
   "internal/db/migrations/**",
   "**/*_test.go",
 ]
+
+# Commit profiles preserve the strict default (warnings fail).
+[profiles.commit]
+fail_on = "warn"
+
+[profiles.commit-main]
+fail_on = "warn"
+
+# Pushes ignore FIXME warnings but still fail on errors.
+[profiles.push]
+fail_on = "error"
+
+[[profiles.push.rule]]
+tag = "FIXME"
+level = "warn"
+
+# On main, FIXME is an error again, so pushes fail on it.
+[profiles.push-main]
+fail_on = "error"
+
+[[profiles.push-main.rule]]
+tag = "FIXME"
+level = "error"

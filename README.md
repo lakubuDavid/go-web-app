@@ -49,7 +49,8 @@ Before deploying anywhere, replace `AUTH_SECRET` in `.env` and set
 | `mise run db:status` | Show migration status for both families |
 | `mise run dev` | Run the API with Air live reload (builds to `./bin/api`) |
 | `mise run scaffold <entity> --fields name:string,price:int` | Generate model, service and huma routes for a new resource |
-| `mise run check:comments --staged` | Run the comment checker |
+| `mise run check:comments` | Run the comment checker (`--profile commit`) |
+| `mise run check:comments:push` | Run the comment checker on all tracked files (`--profile push`) |
 | `mise run hooks` | Install lefthook git hooks |
 
 Example:

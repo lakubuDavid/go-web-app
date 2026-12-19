@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/BurntSushi/toml"
 )
@@ -24,6 +25,7 @@ import (
 const (
 	levelWarn    = "warn"
 	levelError   = "error"
+	levelOff     = "off"
 	ignoreMarker = "commentcheck:ignore"
 	nextMarker   = "commentcheck:ignore-next-line"
 )
@@ -40,10 +42,18 @@ type filesConfig struct {
 	Exclude []string `toml:"exclude"`
 }
 
+type profileConfig struct {
+	Level  string `toml:"level"`
+	FailOn string `toml:"fail_on"`
+	Rules  []rule `toml:"rule"`
+}
+
 type config struct {
-	Level string      `toml:"level"`
-	Rules []rule      `toml:"rule"`
-	Files filesConfig `toml:"files"`
+	Level    string                   `toml:"level"`
+	FailOn   string                   `toml:"fail_on"`
+	Rules    []rule                   `toml:"rule"`
+	Files    filesConfig              `toml:"files"`
+	Profiles map[string]profileConfig `toml:"profiles"`
 
 	failOn     string
 	includesRE []*regexp.Regexp
@@ -59,12 +69,14 @@ type finding struct {
 }
 
 type options struct {
-	staged bool
-	all    bool
-	config string
-	failOn string
-	format string
-	quiet  bool
+	staged  bool
+	all     bool
+	config  string
+	profile string
+	branch  string
+	failOn  string
+	format  string
+	quiet   bool
 }
 
 func main() {
@@ -77,6 +89,8 @@ func run(args []string) int {
 	fs.BoolVar(&opt.staged, "staged", false, "only report added lines in the staged diff")
 	fs.BoolVar(&opt.all, "all", false, "scan all tracked files, ignoring file arguments")
 	fs.StringVar(&opt.config, "config", "", "config file (default $COMMENTCHECK_CONFIG or commentcheck.toml)")
+	fs.StringVar(&opt.profile, "profile", "", "profile name (default $COMMENTCHECK_PROFILE)")
+	fs.StringVar(&opt.branch, "branch", "", "branch for <profile>-<branch> selection (default current git branch)")
 	fs.StringVar(&opt.failOn, "fail-on", "", "fail level: warn or error")
 	fs.StringVar(&opt.format, "format", "text", "output format: text or github")
 	fs.BoolVar(&opt.quiet, "quiet", false, "print errors only")
@@ -85,7 +99,18 @@ func run(args []string) int {
 		return 2
 	}
 
-	cfg, err := loadConfig(opt.config)
+	profile := opt.profile
+	if profile == "" {
+		profile = os.Getenv("COMMENTCHECK_PROFILE")
+	}
+	branch := opt.branch
+	if branch == "" {
+		branch = os.Getenv("COMMENTCHECK_BRANCH")
+	}
+	if branch == "" && profile != "" {
+		branch = detectBranch()
+	}
+	cfg, err := loadConfig(opt.config, profile, branch)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "commentcheck: %v\n", err)
 		return 2
@@ -165,7 +190,7 @@ func run(args []string) int {
 	return 0
 }
 
-func loadConfig(path string) (*config, error) {
+func loadConfig(path, profile, branch string) (*config, error) {
 	if path == "" {
 		path = os.Getenv("COMMENTCHECK_CONFIG")
 	}
@@ -178,47 +203,83 @@ func loadConfig(path string) (*config, error) {
 		return nil, err
 	}
 
-	if cfg.Level == "" {
-		cfg.Level = levelWarn
+	baseLevel := cfg.Level
+	if baseLevel == "" {
+		baseLevel = levelWarn
 	}
 	if v := os.Getenv("COMMENTCHECK_LEVEL"); v != "" {
-		cfg.Level = v
+		baseLevel = v
 	}
-	if !validLevel(cfg.Level) {
-		return nil, fmt.Errorf("invalid level %q", cfg.Level)
+	if !validLevel(baseLevel) {
+		return nil, fmt.Errorf("invalid level %q", baseLevel)
+	}
+
+	rules := cfg.Rules
+	if len(rules) == 0 {
+		rules = defaultRules(baseLevel)
+	}
+	var err error
+	if rules, err = resolveRules(rules, baseLevel); err != nil {
+		return nil, err
+	}
+
+	failOn := levelError
+	if cfg.FailOn != "" {
+		failOn = cfg.FailOn
+	}
+	name, prof, ok, err := pickProfile(cfg.Profiles, profile, branch)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		_ = name
+		profileLevel := baseLevel
+		if prof.Level != "" {
+			if !validLevel(prof.Level) {
+				return nil, fmt.Errorf("profile %q: invalid level %q", name, prof.Level)
+			}
+			profileLevel = prof.Level
+		}
+		for _, r := range prof.Rules {
+			tag := strings.TrimSpace(r.Tag)
+			if tag == "" {
+				return nil, fmt.Errorf("profile %q: rule with empty tag", name)
+			}
+			level := strings.TrimSpace(r.Level)
+			if level == "" {
+				level = profileLevel
+			}
+			if !validRuleLevel(level) {
+				return nil, fmt.Errorf("profile %q: rule %q: invalid level %q", name, tag, level)
+			}
+			rules = setRuleLevel(rules, tag, level)
+		}
+		if prof.FailOn != "" {
+			failOn = prof.FailOn
+		}
 	}
 
 	if v := os.Getenv("COMMENTCHECK_TAGS"); v != "" {
-		cfg.Rules = parseTags(v, cfg.Level)
+		rules = parseTags(v, baseLevel)
 	}
-	for i := range cfg.Rules {
-		if cfg.Rules[i].Level == "" {
-			cfg.Rules[i].Level = cfg.Level
-		}
-		if cfg.Rules[i].Tag == "" {
-			return nil, errors.New("rule with empty tag")
-		}
-		if !validLevel(cfg.Rules[i].Level) {
-			return nil, fmt.Errorf("rule %q: invalid level %q", cfg.Rules[i].Tag, cfg.Rules[i].Level)
-		}
+	if rules, err = resolveRules(rules, baseLevel); err != nil {
+		return nil, err
 	}
-	if len(cfg.Rules) == 0 {
-		cfg.Rules = defaultRules(cfg.Level)
+
+	if v := os.Getenv("COMMENTCHECK_FAIL_ON"); v != "" {
+		failOn = v
+	}
+	if !validLevel(failOn) {
+		return nil, fmt.Errorf("invalid fail-on %q", failOn)
 	}
 
 	if v := os.Getenv("COMMENTCHECK_EXCLUDE"); v != "" {
 		cfg.Files.Exclude = append(cfg.Files.Exclude, splitCSV(v)...)
 	}
 
-	cfg.failOn = levelError
-	if v := os.Getenv("COMMENTCHECK_FAIL_ON"); v != "" {
-		cfg.failOn = v
-	}
-
-	for i := range cfg.Rules {
-		cfg.Rules[i].re = tagRegexp(cfg.Rules[i].Tag)
-	}
-	var err error
+	cfg.Level = baseLevel
+	cfg.failOn = failOn
+	cfg.Rules = rules
 	if cfg.includesRE, err = compileGlobs(cfg.Files.Include); err != nil {
 		return nil, err
 	}
@@ -226,6 +287,63 @@ func loadConfig(path string) (*config, error) {
 		return nil, err
 	}
 	return cfg, nil
+}
+
+func resolveRules(rules []rule, defaultLevel string) ([]rule, error) {
+	out := make([]rule, 0, len(rules))
+	for _, r := range rules {
+		tag := strings.TrimSpace(r.Tag)
+		if tag == "" {
+			return nil, errors.New("rule with empty tag")
+		}
+		level := strings.TrimSpace(r.Level)
+		if level == "" {
+			level = defaultLevel
+		}
+		if !validRuleLevel(level) {
+			return nil, fmt.Errorf("rule %q: invalid level %q", tag, level)
+		}
+		if level == levelOff {
+			continue
+		}
+		out = append(out, rule{Tag: tag, Level: level, re: tagRegexp(tag)})
+	}
+	return out, nil
+}
+
+func setRuleLevel(rules []rule, tag, level string) []rule {
+	for i := range rules {
+		if rules[i].Tag == tag {
+			rules[i].Level = level
+			return rules
+		}
+	}
+	return append(rules, rule{Tag: tag, Level: level})
+}
+
+func pickProfile(profiles map[string]profileConfig, base, branch string) (string, profileConfig, bool, error) {
+	base = strings.TrimSpace(base)
+	if base == "" || len(profiles) == 0 {
+		return "", profileConfig{}, false, nil
+	}
+	if branch = strings.TrimSpace(branch); branch != "" {
+		name := base + "-" + branch
+		if prof, ok := profiles[name]; ok {
+			return name, prof, true, nil
+		}
+	}
+	if prof, ok := profiles[base]; ok {
+		return base, prof, true, nil
+	}
+	return "", profileConfig{}, false, fmt.Errorf("unknown profile %q", base)
+}
+
+func detectBranch() string {
+	out, err := exec.Command("git", "symbolic-ref", "--quiet", "--short", "HEAD").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func defaultRules(level string) []rule {
@@ -261,6 +379,10 @@ func splitCSV(value string) []string {
 
 func validLevel(level string) bool {
 	return level == levelWarn || level == levelError
+}
+
+func validRuleLevel(level string) bool {
+	return validLevel(level) || level == levelOff
 }
 
 func tagRegexp(tag string) *regexp.Regexp {
@@ -347,16 +469,22 @@ func checkFile(path string, rules []rule, only map[int]bool) ([]finding, error) 
 	var findings []finding
 	for i, line := range lines {
 		number := i + 1
-		if only != nil && !only[number] {
-			continue
+		ignored := strings.Contains(line, ignoreMarker)
+		if i > 0 {
+			prev := lines[i-1]
+			prevLineNumber := i
+			prevIsComment := !goFile || commentLines[prevLineNumber]
+			if prevIsComment && (strings.Contains(prev, nextMarker) || standaloneIgnore(prev)) {
+				ignored = true
+			}
 		}
 		if goFile && !commentLines[number] {
 			continue
 		}
-		if strings.Contains(line, ignoreMarker) {
+		if only != nil && !only[number] {
 			continue
 		}
-		if i > 0 && strings.Contains(lines[i-1], nextMarker) {
+		if ignored {
 			continue
 		}
 		for _, r := range rules {
@@ -372,6 +500,21 @@ func checkFile(path string, rules []rule, only map[int]bool) ([]finding, error) 
 		}
 	}
 	return findings, nil
+}
+
+// standaloneIgnore reports whether line is only an ignore directive comment
+// (for example `// commentcheck:ignore`), which suppresses the next line too.
+func standaloneIgnore(line string) bool {
+	if !strings.Contains(line, ignoreMarker) {
+		return false
+	}
+	rest := strings.ReplaceAll(line, ignoreMarker, "")
+	for _, r := range rest {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
 }
 
 func goCommentLines(path string, data []byte) (map[int]bool, bool) {

@@ -1,6 +1,6 @@
 ---
 title: Builtin routes
-weight: 5
+weight: 6
 ---
 
 Builtin HTTP surface shipped with the boilerplate. Example resource routes

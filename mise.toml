@@ -9,7 +9,6 @@ usql = "latest"
 [env]
 _.file = [".env", ".env.local"]
 COMMENTCHECK_CONFIG = "commentcheck.toml"
-COMMENTCHECK_FAIL_ON = "warn"
 
 [tasks."db:create"]
 usage = 'arg "<name>" help="Migration name"'
@@ -60,4 +59,7 @@ fi
 '''
 
 [tasks."check:comments"]
-run = "go run ./scripts/commentcheck --staged"
+run = "go run ./scripts/commentcheck --staged --profile commit"
+
+[tasks."check:comments:push"]
+run = "go run ./scripts/commentcheck --all --profile push"

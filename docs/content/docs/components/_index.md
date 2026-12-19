@@ -1,6 +1,6 @@
 ---
 title: Components
-weight: 4
+weight: 5
 ---
 
 The codebase is split into three tiers:

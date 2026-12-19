@@ -99,6 +99,8 @@ func TestCheckFileSuppression(t *testing.T) {
 // TODO: ignored on same line //commentcheck:ignore
 //commentcheck:ignore-next-line
 // FIXME: ignored by previous marker
+// commentcheck:ignore
+// FIXME: God only knows how we will fix this
 // HACK: reported
 `)
 
@@ -108,6 +110,41 @@ func TestCheckFileSuppression(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].Tag != "HACK" {
 		t.Fatalf("got %+v, want only HACK", got)
+	}
+}
+
+func TestCheckFileStandaloneIgnoreOnlySuppressesNextLine(t *testing.T) {
+	path := writeFile(t, "car.go", `package car
+
+// FIXME: ignored //commentcheck:ignore
+// TODO: reported after inline ignore
+// commentcheck:ignore
+// FIXME: ignored by standalone directive
+// TODO: reported after standalone directive
+`)
+	got, err := checkFile(path, testRules(levelWarn, "TODO", "FIXME"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Tag != "TODO" || got[0].Line != 4 || got[1].Tag != "TODO" || got[1].Line != 7 {
+		t.Fatalf("got %+v, want TODO on lines 4 and 7", got)
+	}
+}
+
+func TestCheckFileStandaloneIgnoreWorksWithStagedFilter(t *testing.T) {
+	path := writeFile(t, "car.go", `package car
+
+// commentcheck:ignore
+// FIXME: suppressed even when directive line is not staged
+// TODO: reported
+`)
+	// Only line 5 is considered "added" (the ignore line is pre-existing).
+	got, err := checkFile(path, testRules(levelWarn, "TODO", "FIXME"), map[int]bool{4: true, 5: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Line != 5 || got[0].Tag != "TODO" {
+		t.Fatalf("got %+v, want line 5 TODO only", got)
 	}
 }
 
@@ -174,4 +211,128 @@ func mustGlobs(t *testing.T, patterns ...string) []*regexp.Regexp {
 		t.Fatal(err)
 	}
 	return out
+}
+
+func clearCommentEnv(t *testing.T) {
+	t.Helper()
+	for _, key := range []string{"COMMENTCHECK_CONFIG", "COMMENTCHECK_LEVEL", "COMMENTCHECK_TAGS", "COMMENTCHECK_EXCLUDE", "COMMENTCHECK_FAIL_ON", "COMMENTCHECK_PROFILE", "COMMENTCHECK_BRANCH"} {
+		t.Setenv(key, "")
+	}
+}
+
+func ruleLevel(cfg *config, tag string) (string, bool) {
+	for _, r := range cfg.Rules {
+		if r.Tag == tag {
+			return r.Level, true
+		}
+	}
+	return "", false
+}
+
+const profilesTestConfig = `level = "warn"
+fail_on = "warn"
+
+[[rule]]
+tag = "TODO"
+level = "warn"
+
+[[rule]]
+tag = "FIXME"
+level = "error"
+
+[[rule]]
+tag = "XXX"
+level = "error"
+
+[profiles.commit]
+fail_on = "warn"
+
+[profiles.commit-main]
+fail_on = "warn"
+
+[profiles.push]
+fail_on = "error"
+
+[[profiles.push.rule]]
+tag = "FIXME"
+level = "warn"
+
+[profiles.push-main]
+fail_on = "error"
+
+[[profiles.push-main.rule]]
+tag = "FIXME"
+level = "error"
+
+[profiles.push-lax]
+
+[[profiles.push-lax.rule]]
+tag = "FIXME"
+level = "off"
+`
+
+func TestProfilesSelectionAndOverrides(t *testing.T) {
+	clearCommentEnv(t)
+	path := writeFile(t, "commentcheck.toml", profilesTestConfig)
+
+	tests := []struct {
+		name       string
+		profile    string
+		branch     string
+		wantFailOn string
+		wantFixme  string
+	}{
+		{"push-main", "push", "main", "error", "error"},
+		{"push feature fallback", "push", "feature/foo", "error", "warn"},
+		{"commit-main", "commit", "main", "warn", "error"},
+		{"commit feature fallback", "commit", "feature/foo", "warn", "error"},
+		{"off rule", "push-lax", "feature/foo", "warn", ""},
+		{"no profile", "", "main", "warn", "error"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, err := loadConfig(path, tc.profile, tc.branch)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.failOn != tc.wantFailOn {
+				t.Errorf("failOn = %q, want %q", cfg.failOn, tc.wantFailOn)
+			}
+			got, ok := ruleLevel(cfg, "FIXME")
+			if got != tc.wantFixme || ok != (tc.wantFixme != "") {
+				t.Errorf("FIXME = %q, %v; want %q, present=%v", got, ok, tc.wantFixme, tc.wantFixme != "")
+			}
+		})
+	}
+
+	if _, err := loadConfig(path, "deploy", "main"); err == nil {
+		t.Error("unknown profile accepted")
+	}
+
+	t.Setenv("COMMENTCHECK_FAIL_ON", "warn")
+	t.Setenv("COMMENTCHECK_TAGS", "FIXME:error")
+	cfg, err := loadConfig(path, "push", "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.failOn != "warn" {
+		t.Errorf("env fail_on = %q, want warn", cfg.failOn)
+	}
+	if len(cfg.Rules) != 1 || cfg.Rules[0].Tag != "FIXME" || cfg.Rules[0].Level != "error" {
+		t.Errorf("env tags did not override rules: %+v", cfg.Rules)
+	}
+}
+
+func TestProfileWithoutProfilesFile(t *testing.T) {
+	clearCommentEnv(t)
+	path := writeFile(t, "commentcheck.toml", `level = "warn"
+fail_on = "warn"
+`)
+	cfg, err := loadConfig(path, "commit", "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.failOn != "warn" {
+		t.Errorf("failOn = %q", cfg.failOn)
+	}
 }

@@ -171,11 +171,12 @@ These are deliberately absent or only provided as interfaces:
 
 ## Reading order
 
-0. [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) — build the worked example (car marketplace + Alpine SPA) step by step; the car app is an example, not the boilerplate.
-1. [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) — what belongs in
+0. [Install]({{< relref "/docs/install/_index.md" >}}) — clone the template (npx, git, degit/tiged, giget) and run it.
+1. [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) — build the worked example (car marketplace + Alpine SPA) step by step; the car app is an example, not the boilerplate.
+2. [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) — what belongs in
    `lib` vs `internal` and how wiring flows.
-2. [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) — precedence and the
+3. [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) — precedence and the
    full environment reference.
-3. [components/]({{< relref "/docs/components/_index.md" >}}) — what each package does.
-4. [builtin routes/]({{< relref "/docs/routes/_index.md" >}}) — builtin endpoints (auth, uploads, system); example car routes live in the tutorial.
-5. [how-to/]({{< relref "/docs/how-to/_index.md" >}}) — hands-on tasks.
+4. [components/]({{< relref "/docs/components/_index.md" >}}) — what each package does.
+5. [builtin routes/]({{< relref "/docs/routes/_index.md" >}}) — builtin endpoints (auth, uploads, system); example car routes live in the tutorial.
+6. [how-to/]({{< relref "/docs/how-to/_index.md" >}}) — hands-on tasks.

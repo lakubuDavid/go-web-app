@@ -12,7 +12,8 @@ can be moved to another generator later without rewriting content.
 
 | Section | Contents |
 |---|---|
-| [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) | Step-by-step build of the car marketplace: run it, model data, services, REST API, auth, uploads, SPA, tests |
+| [Install]({{< relref "/docs/install/_index.md" >}}) | Get the template: npx scaffolder, git clone, degit/tiged, or giget — then run it |
+| [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) | Step-by-step build of the worked example: run it, model data, services, REST API, auth, uploads, SPA, tests |
 | [Overview]({{< relref "/docs/overview.md" >}}) | What the boilerplate is, architecture at a glance, the feature matrix and what is not included |
 | [Components]({{< relref "/docs/components/_index.md" >}}) | Code components grouped by tier: core (app, models, services, routes), lib (auth, middlewares, OpenAPI, static server, dev proxy, uploads), frontend, tooling |
 | [Builtin routes]({{< relref "/docs/routes/_index.md" >}}) | Builtin HTTP reference: auth routes, upload routes, system routes (OpenAPI, example static SPA) |
