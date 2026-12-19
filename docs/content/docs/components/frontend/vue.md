@@ -26,7 +26,7 @@ wanted, state ([Pinia](https://pinia.vuejs.org/)):
 npm create vite@latest web-vue -- --template vue-ts
 cd web-vue
 npm install
-npm install vue-router pinia
+npm install vue-router pinia axios
 ```
 
 ## Development wiring
@@ -89,45 +89,44 @@ CORS middleware; `WithCredentials` on the dev proxy is the only CORS helper.
 
 ## Calling the API
 
-A small composable mirrors the Alpine helper: credentialed `fetch`, CSRF
-token echo on unsafe methods (fetch `GET /auth/csrf` on startup when the
-`csrf` cookie is missing), plus problem+json error extraction:
+Use [axios](https://axios-http.com/docs/api) with credentials, echo the
+readable `csrf` cookie as `X-CSRF-Token` on unsafe methods (fetch
+`GET /auth/csrf` on startup when the `csrf` cookie is missing), and surface
+problem+json messages:
 
 ```ts
 // src/lib/api.ts
+import axios from "axios";
+
 export function csrfToken(): string {
   const part = document.cookie.split("; ").find((c) => c.startsWith("csrf="));
   return part ? decodeURIComponent(part.slice("csrf=".length)) : "";
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const method = (init.method ?? "GET").toUpperCase();
-  const headers = new Headers(init.headers);
-  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken()) {
-    headers.set("X-CSRF-Token", csrfToken());
-  }
-  const res = await fetch(path, { credentials: "include", ...init, headers });
-  if (res.status === 204) return null as T;
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.detail ?? data?.errors?.[0]?.message ?? res.statusText);
-  }
-  return data as T;
-}
+export const api = axios.create({ withCredentials: true });
 
-export const apiJson = <T>(path: string, body: unknown, method = "POST") =>
-  api<T>(path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+api.interceptors.request.use((config) => {
+  const method = (config.method ?? "get").toUpperCase();
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken()) {
+    config.headers.set("X-CSRF-Token", csrfToken());
+  }
+  return config;
+});
+
+export function problemMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data;
+    return data?.detail ?? data?.errors?.[0]?.message ?? err.message;
+  }
+  return err instanceof Error ? err.message : "Request failed";
+}
 ```
 
 Use it from a view or a Pinia store:
 
 ```ts
-const session = await api<{ user: User }>("/auth/session").catch(() => null);
-const cars = await apiJson<{ cars: Car[] }>("/api/cars?limit=100", undefined, "GET");
+const session = await api.get<{ user: User }>("/auth/session").then((r) => r.data.user).catch(() => null);
+const { data } = await api.get<{ cars: Car[] }>("/api/cars?limit=100");
 ```
 
 For bearer-only clients (mobile, third-party JS), get a pair from
@@ -154,11 +153,8 @@ the listing payload):
 ```ts
 const form = new FormData();
 form.append("file", fileInput.value!.files![0]);
-const { file } = await api<{ file: { url: string } }>("/api/uploads", {
-  method: "POST",
-  body: form, // no Content-Type header: the browser sets the multipart boundary
-});
-imageUrl.value = file.url;
+const { data } = await api.post<{ file: { url: string } }>("/api/uploads", form);
+imageUrl.value = data.file.url; // axios/browser sets the multipart boundary
 ```
 
 ## Production build

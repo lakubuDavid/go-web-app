@@ -1,16 +1,17 @@
 ---
-title: Routes
+title: Builtin routes
 weight: 5
 ---
 
-HTTP surface of the template app.
+Builtin HTTP surface shipped with the boilerplate. Example resource routes
+(the car marketplace under `/api/cars*`) are **not** documented here — they
+are worked-example code; see the [tutorial]({{< relref "/docs/tutorial/_index.md" >}}).
 
 | Group | Page | Base paths |
 |---|---|---|
 | Auth | [auth]({{< relref "/docs/routes/auth.md" >}}) | `/auth/*` |
-| Cars | [cars]({{< relref "/docs/routes/cars.md" >}}) | `/api/cars*` |
 | Uploads | [uploads]({{< relref "/docs/routes/uploads.md" >}}) | `/api/uploads`, `/uploads/{name}` (opt-in) |
-| System | [system]({{< relref "/docs/routes/system.md" >}}) | `/docs`, `/openapi*`, `/schemas/*`, `/` (SPA) |
+| System | [system]({{< relref "/docs/routes/system.md" >}}) | `/docs`, `/openapi*`, `/schemas/*`, `/` (example SPA) |
 
 Conventions shared by all routes:
 

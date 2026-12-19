@@ -34,5 +34,5 @@ car, err := models.GetCar(ctx, q, models.CarID(id))
 if errors.Is(err, models.ErrCarNotFound) { /* 404 */ }
 ```
 
-The template car model is documented in
-[routes/cars]({{< relref "/docs/routes/cars.md" >}}).
+The example car model is walked through in
+[tutorial step 2]({{< relref "/docs/tutorial/02-models-and-migrations.md" >}}).

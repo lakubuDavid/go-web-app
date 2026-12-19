@@ -15,7 +15,7 @@ can be moved to another generator later without rewriting content.
 | [Tutorial]({{< relref "/docs/tutorial/_index.md" >}}) | Step-by-step build of the car marketplace: run it, model data, services, REST API, auth, uploads, SPA, tests |
 | [Overview]({{< relref "/docs/overview.md" >}}) | What the boilerplate is, architecture at a glance, the feature matrix and what is not included |
 | [Components]({{< relref "/docs/components/_index.md" >}}) | Code components grouped by tier: core (app, models, services, routes), lib (auth, middlewares, OpenAPI, static server, dev proxy, uploads), frontend, tooling |
-| [Routes]({{< relref "/docs/routes/_index.md" >}}) | HTTP API reference: auth routes, car routes, upload routes, system routes (OpenAPI, static SPA) |
+| [Builtin routes]({{< relref "/docs/routes/_index.md" >}}) | Builtin HTTP reference: auth routes, upload routes, system routes (OpenAPI, example static SPA) |
 | [Concepts]({{< relref "/docs/concepts/_index.md" >}}) | Configuration precedence, environment reference, architecture boundaries, composition order, migrations, auth model, request lifecycle |
 | [How-to]({{< relref "/docs/how-to/_index.md" >}}) | Task guides: run locally, add a resource, switch database, configure auth, plug an email sender, deploy |
 
@@ -56,8 +56,11 @@ or is set in code through a `With*` option. Most features are both; a few
 
 ## Keeping docs in sync
 
-- Routes changed → update [routes/]({{< relref "/docs/routes/_index.md" >}}).
+- Builtin routes changed → update [builtin routes]({{< relref "/docs/routes/_index.md" >}}).
 - Config field or env var changed → update
   [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) and the feature matrix.
 - New `lib` package or helper → add a page under `components/lib/` and link it
   from `content/docs/components/_index.md`.
+- Project scaffolder flags / `--bare` behavior changed → update
+  [create a project]({{< relref "/docs/components/tooling/create-project.md" >}})
+  and the feature matrix in [overview]({{< relref "/docs/overview.md" >}}).

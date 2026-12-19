@@ -1,6 +1,6 @@
 ---
 title: Upload routes
-weight: 4
+weight: 2
 ---
 
 # Upload routes
@@ -38,8 +38,8 @@ Response `file` object:
 }
 ```
 
-`url` is root-relative. Store it in a listing's `imageUrl` field (see
-[cars routes]({{< relref "/docs/routes/cars.md" >}})).
+`url` is root-relative. Store it in a resource field such as the example
+listing's `imageUrl` (see [tutorial step 6]({{< relref "/docs/tutorial/06-uploads.md" >}})).
 
 ### Errors
 

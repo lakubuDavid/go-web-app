@@ -60,8 +60,8 @@ flowchart LR
     OTHER["Other clients<br/>mobile, CLI, third-party JS"]
 
     ALPINE -->|"same-origin fetch"| API
-    REACT -->|"fetch + credentials"| API
-    VUE -->|"fetch + credentials"| API
+    REACT -->|"axios + credentials"| API
+    VUE -->|"axios + credentials"| API
     SSR -->|"server-side fetch, forwards cookie/bearer"| API
     OTHER --> API
     STATIC -.->|"serves dist/ or web/"| ALPINE

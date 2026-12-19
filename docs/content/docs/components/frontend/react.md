@@ -25,7 +25,7 @@ data-fetching library ([TanStack Query](https://tanstack.com/query/latest)):
 npm create vite@latest web-react -- --template react-ts
 cd web-react
 npm install
-npm install react-router-dom @tanstack/react-query
+npm install react-router-dom @tanstack/react-query axios
 ```
 
 ## Development wiring
@@ -88,43 +88,44 @@ CORS middleware; `WithCredentials` on the dev proxy is the only CORS helper.
 
 ## Calling the API
 
-Use credentialed `fetch`, echo the readable `csrf` cookie as
-`X-CSRF-Token` on unsafe methods (cookie-session mutations require it;
-bearer clients bypass), and parse problem+json errors the same way the
-Alpine example does. On app start, call `GET /auth/csrf` when no `csrf`
+Use [axios](https://axios-http.com/docs/api) with credentials, echo the
+readable `csrf` cookie as `X-CSRF-Token` on unsafe methods
+(cookie-session mutations require it; bearer clients bypass), and surface
+problem+json messages. On app start, call `GET /auth/csrf` when no `csrf`
 cookie is present so the token exists before the first mutation:
 
 ```tsx
+import axios from "axios";
+
 function csrfToken(): string {
   const part = document.cookie.split("; ").find((c) => c.startsWith("csrf="));
   return part ? decodeURIComponent(part.slice("csrf=".length)) : "";
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const method = (init.method ?? "GET").toUpperCase();
-  const headers = new Headers(init.headers);
+const api = axios.create({ withCredentials: true });
+
+api.interceptors.request.use((config) => {
+  const method = (config.method ?? "get").toUpperCase();
   if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken()) {
-    headers.set("X-CSRF-Token", csrfToken());
+    config.headers.set("X-CSRF-Token", csrfToken());
   }
-  const res = await fetch(path, { credentials: "include", ...init, headers });
-  if (res.status === 204) return null as T;
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.detail ?? data?.errors?.[0]?.message ?? res.statusText);
+  return config;
+});
+
+export function problemMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data;
+    return data?.detail ?? data?.errors?.[0]?.message ?? err.message;
   }
-  return data as T;
+  return err instanceof Error ? err.message : "Request failed";
 }
 ```
 
-Sign-in sets the cookie; reads and writes then use `credentials: "include"`:
+Sign-in sets the cookie; reads and writes then go through the same instance:
 
 ```tsx
-await api("/auth/sign-in", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ email, password }),
-});
-const cars = await api<{ cars: Car[] }>("/api/cars?limit=100");
+await api.post("/auth/sign-in", { email, password });
+const { data } = await api.get<{ cars: Car[] }>("/api/cars?limit=100");
 ```
 
 For bearer-only clients (mobile, third-party JS), get a pair from
@@ -150,11 +151,8 @@ listing payload):
 ```tsx
 const form = new FormData();
 form.append("file", file);
-const { file: saved } = await api<{ file: { url: string } }>("/api/uploads", {
-  method: "POST",
-  body: form, // no Content-Type header: the browser sets the multipart boundary
-});
-setImageUrl(saved.url);
+const { data } = await api.post<{ file: { url: string } }>("/api/uploads", form);
+setImageUrl(data.file.url); // axios/browser sets the multipart boundary
 ```
 
 ## Production build

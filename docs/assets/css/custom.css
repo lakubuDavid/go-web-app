@@ -1,4 +1,38 @@
 /* Fill the available width between the sidebars instead of the 72rem default. */
 :root {
   --hextra-max-content-width: 100%;
+
+  /* Ember accent (Hextra derives its primary palette from these). */
+  --primary-hue: 10deg;
+  --primary-saturation: 82%;
+  --primary-lightness: 54%;
+}
+
+.dark {
+  --primary-hue: 12deg;
+  --primary-saturation: 85%;
+  --primary-lightness: 60%;
+}
+
+::selection {
+  background: hsl(var(--primary-hue) var(--primary-saturation) 54% / 0.28);
+}
+
+/* Comfortable inline padding on larger screens; mobile keeps px-6. */
+@media (min-width: 768px) {
+  main#content {
+    padding-inline: 48px;
+  }
+}
+
+@media (min-width: 1100px) {
+  main#content {
+    padding-inline: 120px;
+  }
+}
+
+@media (min-width: 1700px) {
+  main#content {
+    padding-inline: 160px;
+  }
 }

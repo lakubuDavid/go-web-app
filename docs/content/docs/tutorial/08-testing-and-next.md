@@ -138,7 +138,7 @@ flowchart TB
 | You now know | Reference |
 |---|---|
 | How routes, services, models and wiring fit together | [architecture]({{< relref "/docs/concepts/architecture.md" >}}) |
-| Every endpoint and its response shape | [routes/cars]({{< relref "/docs/routes/cars.md" >}}), [routes/auth]({{< relref "/docs/routes/auth.md" >}}), [routes/uploads]({{< relref "/docs/routes/uploads.md" >}}) |
+| Every endpoint and its response shape | [builtin routes/auth]({{< relref "/docs/routes/auth.md" >}}), [builtin routes/uploads]({{< relref "/docs/routes/uploads.md" >}}), [builtin routes/system]({{< relref "/docs/routes/system.md" >}}) (example car routes: tutorial steps 2–4) |
 | Every environment variable and default | [configuration]({{< relref "/docs/concepts/configuration.md" >}}) |
 | How sessions, JWTs and passwords work | [auth model]({{< relref "/docs/concepts/auth-model.md" >}}) |
 | How requests pass through middleware | [request lifecycle]({{< relref "/docs/concepts/request-lifecycle.md" >}}) |

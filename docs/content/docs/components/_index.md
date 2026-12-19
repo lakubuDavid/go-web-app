@@ -10,7 +10,7 @@ The codebase is split into three tiers:
 | [Core]({{< relref "/docs/components/core/app.md" >}}) | `cmd/`, `internal/` | Project-specific wiring; the car domain here is an example |
 | [lib]({{< relref "/docs/components/lib/auth.md" >}}) | `lib/` | Reusable plumbing that never imports `internal` |
 | [Frontend]({{< relref "/docs/components/frontend/examples.md" >}}) | `web/` + your UI | Example frontends (Alpine shipped; React/Vue/SSR documented, not included) |
-| [Tooling]({{< relref "/docs/components/tooling/mise.md" >}}) | `scripts/`, `mise.toml`, hooks | Developer commands and generators |
+| [Tooling]({{< relref "/docs/components/tooling/mise.md" >}}) | `scripts/`, `npm/`, `mise.toml`, hooks | Developer commands and generators |
 
 ## Core
 
@@ -44,6 +44,7 @@ for what to keep vs replace.
 
 ## Tooling
 
+- [Create a project]({{< relref "/docs/components/tooling/create-project.md" >}}) — `npx` scaffolder for a new project, with optional `--bare` template.
 - [Scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}) — generate model, service and routes for an entity.
 - [Comment checker]({{< relref "/docs/components/tooling/commentcheck.md" >}}) — flag task markers in comments.
 - [mise]({{< relref "/docs/components/tooling/mise.md" >}}) — tasks, tools and hook setup.
