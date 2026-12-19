@@ -18,16 +18,10 @@
   background: hsl(var(--primary-hue) var(--primary-saturation) 54% / 0.28);
 }
 
-/* Breathing room around the sidebars (not the content) on larger screens.
-   Mobile keeps the theme defaults. */
+/* Horizontal page padding: 100px on both outer edges (sidebars + content
+   included) on larger screens; mobile keeps the theme defaults. */
 @media (min-width: 768px) {
-  .hextra-sidebar-container {
-    padding-inline: 20px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .hextra-toc {
-    padding-inline: 20px;
+  .hextra-max-page-width {
+    padding-inline: 100px;
   }
 }
