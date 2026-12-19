@@ -1,0 +1,50 @@
+name: Publish npm package
+
+# Publish @lakubudavid/create-go-web-app (the scaffolder in npm/).
+# Tag a release whose version matches npm/package.json, e.g. v0.1.0.
+# Requires an NPM_TOKEN secret (npm automation token) in repo settings.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+          cache-dependency-path: npm/package-lock.json
+
+      - name: Check tag matches package version
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: npm
+        run: |
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "v${pkg_version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "tag ${GITHUB_REF_NAME} != package version v${pkg_version}" >&2
+            exit 1
+          fi
+
+      - name: Install and test
+        working-directory: npm
+        run: |
+          npm ci
+          npm test
+
+      - name: Publish to npm
+        working-directory: npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

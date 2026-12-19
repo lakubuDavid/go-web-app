@@ -15,5 +15,8 @@ app.db*
 # Built frontend output
 web/dist/
 
+# Node scaffolder (npm/)
+node_modules/
+
 # Local keys
 keys/

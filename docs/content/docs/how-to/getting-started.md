@@ -71,6 +71,11 @@ See [components/tooling/mise]({{< relref "/docs/components/tooling/mise.md" >}})
 
 ## Using the boilerplate for a new project
 
+- Node scaffolder (`npm/`, needs Node ≥ 18 + `git`): `npx @lakubudavid/create-go-web-app my-app`
+  clones the template, rewrites the Go module path (`--module`), strips
+  history and `git init`s with an initial commit. Add `--bare` to skip the
+  car marketplace demo. Details:
+  [components/tooling/create-project]({{< relref "/docs/components/tooling/create-project.md" >}}).
 - GitHub template: `gh repo create my-app --template lakubuDavid/go-web-app --private --clone`.
 - Local `soop` scaffolder: `soop new go-web-app` clones, strips `.git`,
   rewrites the Go module path and starts a fresh repo.

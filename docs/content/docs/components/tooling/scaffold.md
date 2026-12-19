@@ -4,7 +4,9 @@ weight: 1
 ---
 
 Generates a model, a service and huma CRUD routes for a new resource inside an
-existing project. It does not create a new project.
+existing project. It does not create a new project — for that, use
+[Create a project]({{< relref "/docs/components/tooling/create-project.md" >}})
+(the `npx` scaffolder in `npm/`).
 
 ## Usage
 

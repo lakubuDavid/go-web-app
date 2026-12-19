@@ -1,0 +1,39 @@
+{
+  "name": "@lakubudavid/create-go-web-app",
+  "version": "0.1.0",
+  "description": "Create a new go-web-app project from git (use --bare for no demo app)",
+  "type": "module",
+  "bin": {
+    "create-go-web-app": "./bin/create-go-web-app.mjs"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "go",
+    "scaffold",
+    "create",
+    "boilerplate",
+    "chi",
+    "huma"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lakubuDavid/go-web-app.git"
+  },
+  "dependencies": {
+    "citty": "^0.1.6",
+    "consola": "^3.4.2"
+  }
+}

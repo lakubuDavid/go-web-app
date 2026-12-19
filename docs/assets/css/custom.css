@@ -18,21 +18,16 @@
   background: hsl(var(--primary-hue) var(--primary-saturation) 54% / 0.28);
 }
 
-/* Comfortable inline padding on larger screens; mobile keeps px-6. */
+/* Breathing room around the sidebars (not the content) on larger screens.
+   Mobile keeps the theme defaults. */
 @media (min-width: 768px) {
-  main#content {
-    padding-inline: 48px;
+  .hextra-sidebar-container {
+    padding-inline: 20px;
   }
 }
 
-@media (min-width: 1100px) {
-  main#content {
-    padding-inline: 120px;
-  }
-}
-
-@media (min-width: 1700px) {
-  main#content {
-    padding-inline: 160px;
+@media (min-width: 1280px) {
+  .hextra-toc {
+    padding-inline: 20px;
   }
 }

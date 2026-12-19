@@ -76,6 +76,7 @@ lib/                    reusable framework code (never imports internal)
   middlewares/          logging, audit, rate limit, cache
   models/               Querier helpers and dialect rebinding
 scripts/                scaffold and commentcheck developer tools
+npm/                    @lakubudavid/create-go-web-app: npx project scaffolder (removed from generated projects)
 web/                    EXAMPLE Alpine.js SPA served by the app (replaceable)
 RULES.md                architecture and coding rules
 ```
@@ -103,14 +104,28 @@ routes, or Next/Nuxt/SvelteKit/Astro against the API).
 
 ## Using this as a starting point
 
-Create a new project with GitHub's template flow (clean history):
+With the Node scaffolder in `npm/` (git-clone based: clones this repo,
+rewrites the Go module path, strips history, `git init`s + initial commit):
+
+```sh
+npx @lakubudavid/create-go-web-app my-app                    # full demo app
+npx @lakubudavid/create-go-web-app my-app --bare             # no car demo
+npx @lakubudavid/create-go-web-app my-app --module example.com/my-app
+node npm/bin/create-go-web-app.mjs my-app --repo .           # from a checkout
+```
+
+`--bare` removes the car marketplace demo (model/service/routes/migrations,
+the Alpine SPA in `web/` replaced by a placeholder page, seed emptied) and
+unwires it from `internal/app` and `cmd/api/main.go`; auth, uploads, jobs,
+middlewares and the entity scaffolder stay. See `npm/README.md`.
+
+Or with GitHub's template flow (clean history):
 
 ```sh
 gh repo create my-app --template lakubuDavid/go-web-app --private --clone
 ```
 
-Or with the local `soop` scaffolder, which clones the repo, strips `.git`,
-rewrites the Go module path, and initializes a fresh repository:
+Or with the local `soop` scaffolder, which does the same clone/rewrite/init:
 
 ```sh
 soop new go-web-app

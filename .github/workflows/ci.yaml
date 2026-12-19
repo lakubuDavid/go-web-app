@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+  scaffolder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: npm/package-lock.json
+
+      - name: Install and unit test the scaffolder
+        working-directory: npm
+        run: |
+          npm ci
+          npm test
+
+      - name: Scaffold full and bare projects from this checkout
+        run: |
+          git config --global user.email "ci@example.com"
+          git config --global user.name "CI"
+          tmp="$(mktemp -d)"
+          node npm/bin/create-go-web-app.mjs full-app \
+            --repo "$GITHUB_WORKSPACE" --ref "${{ github.sha }}" \
+            --module example.com/full-app --dir "$tmp" --yes
+          node npm/bin/create-go-web-app.mjs bare-app \
+            --repo "$GITHUB_WORKSPACE" --ref "${{ github.sha }}" \
+            --module example.com/bare-app --dir "$tmp" --bare --yes
+
+          test -f "$tmp/full-app/internal/models/car.go"
+          test -f "$tmp/full-app/web/app.js"
+          test ! -e "$tmp/bare-app/internal/models/car.go"
+          test ! -e "$tmp/bare-app/internal/routes/car.go"
+          test ! -e "$tmp/bare-app/web/app.js"
+          test -f "$tmp/bare-app/web/index.html"
+          test ! -e "$tmp/bare-app/npm"
+          grep -q '^module example.com/bare-app$' "$tmp/bare-app/go.mod"
+          grep -q '^APP_NAME=bare-app$' "$tmp/bare-app/.env.example"
+          if grep -r "go.lakubudavid.me/go-web-app" "$tmp/bare-app" \
+               --exclude-dir=.git --exclude-dir=docs >/dev/null; then
+            echo "old module path leaked into bare project" >&2; exit 1
+          fi
+          git -C "$tmp/bare-app" log --format=%s -1 | grep -qi "initial commit"
+          echo "SCAFFOLD_TMP=$tmp" >> "$GITHUB_ENV"
+
+      - name: Build and test the generated full project
+        working-directory: ${{ env.SCAFFOLD_TMP }}/full-app
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build and test the generated bare project
+        working-directory: ${{ env.SCAFFOLD_TMP }}/bare-app
+        run: |
+          go vet ./...
+          go test ./...
+          # The Go entity scaffolder must still compose with a bare project.
+          go run ./scripts/scaffold widget --fields name:string
+          test -f internal/models/widget.go

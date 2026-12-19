@@ -44,6 +44,7 @@ for what to keep vs replace.
 
 ## Tooling
 
+- [Create a project]({{< relref "/docs/components/tooling/create-project.md" >}}) — `npx` scaffolder for a new project, with optional `--bare` template.
 - [Scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}) — generate model, service and routes for an entity.
 - [Comment checker]({{< relref "/docs/components/tooling/commentcheck.md" >}}) — flag task markers in comments.
 - [mise]({{< relref "/docs/components/tooling/mise.md" >}}) — tasks, tools and hook setup.

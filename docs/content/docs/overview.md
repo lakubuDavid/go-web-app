@@ -138,6 +138,7 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 
 | Feature | State | Env-backed | Config-backed | Default / notes |
 |---|---|---|---|---|
+| Project scaffolder (`npm/`, `@lakubudavid/create-go-web-app`) | Opt-in | no | CLI flags | `npx @lakubudavid/create-go-web-app <name> [--bare] [--module <path>]`; git-clone based, rewrites module, fresh repo + initial commit. See [Create a project]({{< relref "/docs/components/tooling/create-project.md" >}}) |
 | Scaffold generator (`scripts/scaffold`) | Opt-in | no | CLI flags | `mise run scaffold <entity> --fields ...`; adds resources inside an existing project |
 | Comment checker (`scripts/commentcheck`) | Opt-in | yes (`COMMENTCHECK_*`) | yes (`commentcheck.toml`) | Run manually or through hooks |
 | lefthook git hooks | Opt-in | no | yes (`lefthook.yml`) | Install with `mise run hooks` |
