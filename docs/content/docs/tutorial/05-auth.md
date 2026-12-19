@@ -14,6 +14,14 @@ routes and attaches guards to protected operations. Reference pages:
 [components/lib/auth]({{< relref "/docs/components/lib/auth.md" >}}) and
 [auth model]({{< relref "/docs/concepts/auth-model.md" >}}).
 
+In this step you'll wire up accounts. The interesting design point is the hybrid credential: an opaque, revocable session cookie for browsers plus short-lived JWTs for API clients — with CSRF protection layered on the cookie mutations only.
+
+By the end of this step, you will have:
+
+- signed in with a cookie jar and fetched a CSRF token,
+- issued and refreshed a bearer token pair,
+- verified sign-out revocation and the verification/reset email flows.
+
 ## Routes
 
 `auth.RegisterRoutes` mounts eleven operations:
@@ -287,5 +295,11 @@ grep -n 'HumaMiddleware' internal/routes/car.go
   out returns `401`.
 - If you set `AUTH_REQUIRE_VERIFIED=true` and sign in with an unverified
   account, expect `403` with `"email not verified"`.
+
+## Checkpoint
+
+- [ ] `GET /auth/session` returns the demo seller with the cookie.
+- [ ] A bearer token creates a car (`201`) with no CSRF header.
+- [ ] After sign-out, the old cookie returns `401`.
 
 Next: [photo uploads]({{< relref "/docs/tutorial/06-uploads.md" >}}).

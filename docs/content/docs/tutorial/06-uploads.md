@@ -9,6 +9,14 @@ authenticated request, attach its URL to a car listing, and serve it back.
 **Files:** `lib/uploads/` (`config.go`, `service.go`, `local.go`, `routes.go`),
 `lib/config.go`, `internal/app/app.go`, `cmd/api/main.go`.
 
+In this step you'll switch on the opt-in uploads module and push a real image through it. Notice what the service refuses to trust: the client's filename and `Content-Type` header never decide anything — the bytes do.
+
+By the end of this step, you will have:
+
+- enabled uploads in `.env.local` and restarted the server,
+- uploaded an image and received its canonical `/uploads/...` URL,
+- attached that URL to a listing and fetched the bytes back.
+
 ## Turn it on
 
 Uploads are disabled by default. Add these lines to `.env.local` (the
@@ -257,5 +265,11 @@ sequenceDiagram
   `Content-Type`, even if the client sent a fake `Content-Type` on upload.
 - A new listing created with `imageUrl` displays its photo in the SPA after
   [step 7]({{< relref "/docs/tutorial/07-frontend.md" >}}).
+
+## Checkpoint
+
+- [ ] `POST /api/uploads` with cookie + CSRF returns `201`.
+- [ ] A text file upload returns `415`; oversize returns `413`.
+- [ ] `GET /uploads/{name}` serves the image with `nosniff` headers.
 
 Next: [the Alpine.js SPA]({{< relref "/docs/tutorial/07-frontend.md" >}}).

@@ -6,6 +6,12 @@ weight: 3
 Services live in `internal/services` and hold business logic that may call
 multiple model functions or perform side effects.
 
+> [!IMPORTANT]
+> **Worked example.** The car code on this page illustrates the boilerplate
+> pattern with one concrete domain. The pattern is the boilerplate; the car
+> types, functions and routes are sample application code to replace with
+> your own domain. See [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}).
+
 ## Conventions
 
 - One file and struct per aggregate: `type CarService struct`.

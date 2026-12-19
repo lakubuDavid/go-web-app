@@ -6,6 +6,12 @@ weight: 2
 Project domain models live in `internal/models`. They hold structs and SQL
 functions only; they never import `huma`, `chi` or `internal/services`.
 
+> [!IMPORTANT]
+> **Worked example.** The car code on this page illustrates the boilerplate
+> pattern with one concrete domain. The pattern is the boilerplate; the car
+> types, functions and routes are sample application code to replace with
+> your own domain. See [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}).
+
 ## Conventions
 
 - One file per entity (template: `internal/models/car.go`).

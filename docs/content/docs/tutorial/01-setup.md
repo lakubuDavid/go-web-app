@@ -8,6 +8,14 @@ the API, the docs UI and the SPA respond.
 
 **Files:** `.env.example`, `mise.toml`, `cmd/api/main.go`, `internal/db/migrations/`.
 
+In this step you'll bring the whole stack up for the first time: environment file, tools, migrations, seed data, then the running server. Don’t skim the expected outputs — every **What to expect** block in this tutorial is a checkpoint you can verify yourself before moving on.
+
+By the end of this step, you will have:
+
+- a configured `.env.local` (SQLite, dev secret, terminal-visible logs),
+- a migrated and seeded database (the demo seller plus six listings),
+- the API answering on <http://127.0.0.1:8080> with docs at `/docs`.
+
 ## 1. Create your env file
 
 ```sh
@@ -171,5 +179,12 @@ If something fails:
 | No log output in the terminal | Default `LOG_OUTPUT=file`: check `./data/logs/app.log`, or set `LOG_OUTPUT=both` |
 | `403 invalid csrf token` on a curl write | Cookie mutations need `X-CSRF-Token` from `GET /auth/csrf` (see [step 5]({{< relref "/docs/tutorial/05-auth.md" >}})) |
 | Uploads return `404` | Expected: uploads are opt-in until [step 6]({{< relref "/docs/tutorial/06-uploads.md" >}}) |
+
+## Checkpoint
+
+- [ ] Server log shows `lib: server listening` (terminal or `data/logs/app.log`).
+- [ ] `GET /api/cars` returns the six seeded listings.
+- [ ] `/docs` opens and lists the auth, cars and uploads operations.
+- [ ] You can sign in as `seller@example.com` in the browser.
 
 Next: [model the data]({{< relref "/docs/tutorial/02-models-and-migrations.md" >}}).

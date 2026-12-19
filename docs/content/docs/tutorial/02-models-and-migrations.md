@@ -11,6 +11,14 @@ changes schema without breaking existing databases.
 `internal/db/migrations/00003_car_ownership.sql`, `internal/models/car.go`,
 `internal/db/seed.sql`.
 
+In this step you'll look at the data before touching any HTTP: the `cars` table, how migrations evolve it safely, and the Go model that mirrors it. Everything here — the `cars` schema included — is the worked example; the *pattern* (typed IDs, model-owned timestamps, `?` placeholders, append-only migrations) is the boilerplate part to copy.
+
+By the end of this step, you will have:
+
+- read all three `cars` migrations and know why they are separate files,
+- mapped each column to its `models.Car` field,
+- confirmed the schema through `usql` and `/openapi.json`.
+
 ## Migrations as append-only history
 
 The tables come from [goose](https://github.com/pressly/goose) migrations. Two
@@ -236,5 +244,11 @@ After a change (or for your own field), you would:
 
 The [scaffold generator]({{< relref "/docs/how-to/add-a-resource.md" >}}) does this for a whole
 new entity.
+
+## Checkpoint
+
+- [ ] `mise run db:status` shows both migration families applied.
+- [ ] `usql` lists six cars, all with photos and the demo seller as owner.
+- [ ] The OpenAPI `Car` schema includes `sellerId` and `imageUrl`.
 
 Next: [service layer]({{< relref "/docs/tutorial/03-services.md" >}}).

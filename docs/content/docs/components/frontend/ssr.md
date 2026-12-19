@@ -10,6 +10,11 @@ app in `web/` is a client-side
 [example]({{< relref "/docs/components/frontend/web-spa.md" >}}). What follows
 is the integration base for adding views, plus the meta-framework options.
 
+> [!IMPORTANT]
+> The snippets below use the worked-example car domain (`CarService`,
+> `/cars`) so they stay concrete. Substitute your own services and paths —
+> the `RegisterViewRoutes` shape is the reusable part.
+
 ## The base pattern: `RegisterViewRoutes`
 
 View routes follow the same registration shape as the example API routes

@@ -19,10 +19,15 @@ through that example layer by layer, in the order you would build it.
 > React, Vue, Svelte, SSR, or your own client — see
 > [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}).
 
-Each step follows the same rhythm: the goal, the files involved, the code that
-matters, a **Check** command, and **What to expect** when it works. Every
-external library in the stack is linked where it first appears and collected in
-the stack table below.
+Each step follows the same rhythm as classic learn-by-doing tutorials
+([Django](https://docs.djangoproject.com/en/5.2/intro/tutorial01/),
+[Go](https://go.dev/doc/tutorial/web-service-gin),
+[Astro](https://docs.astro.build/en/tutorial/0-introduction/)): a short goal,
+the files to open, the code that matters, commands to run, the **expected
+output** to compare against, and a **Checkpoint** checklist before moving on.
+If a checkpoint fails, stop and fix it there — later steps assume it. Every
+external library in the stack is linked where it first appears and collected
+in the stack table below.
 
 > [!TIP]
 > **How to follow along:** run the commands against the checked-out template

@@ -245,7 +245,7 @@ Config struct `AuditConfig` (`Enabled`, `Methods`, `Sink`, `File`,
 | Variable | Read by | Notes |
 |---|---|---|
 | `GOOSE_DRIVER`, `GOOSE_DBSTRING` | goose via mise tasks | `sqlite3` + `./data/db/app.db` in `.env.example` |
-| `COMMENTCHECK_CONFIG`, `COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`, `COMMENTCHECK_EXCLUDE`, `COMMENTCHECK_FAIL_ON` | comment checker / mise env | See [commentcheck]({{< relref "/docs/components/tooling/commentcheck.md" >}}) |
+| `COMMENTCHECK_CONFIG`, `COMMENTCHECK_PROFILE`, `COMMENTCHECK_BRANCH`, `COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`, `COMMENTCHECK_EXCLUDE`, `COMMENTCHECK_FAIL_ON` | comment checker / mise env | See [commentcheck]({{< relref "/docs/components/tooling/commentcheck.md" >}}) |
 
 ## Code options example
 

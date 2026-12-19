@@ -19,6 +19,14 @@ marketplace without a build step, and verify the browser flows.
 **Files:** `web/index.html`, `web/app.js`, `web/app.css`,
 `lib/static.go`.
 
+In this step you'll open the shipped Alpine.js example in a browser and drive it end to end: browse, search, sign in, publish with a photo, edit, delete. Remember the framing from the tutorial overview: this SPA is one replaceable client of the API — React, Vue and SSR variants are documented in [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) and need no Go changes.
+
+By the end of this step, you will have:
+
+- traced how the static server, the `carApp` component and the API fit together,
+- published a listing with a photo through the UI,
+- seen Edit/Delete appear only on your own listings.
+
 ## Serving the frontend
 
 `cmd/api/main.go` mounts `web/` with `lib.WithStaticServer`:
@@ -236,5 +244,12 @@ Run the app with uploads enabled ([step 6]({{< relref "/docs/tutorial/06-uploads
 If a page path like `/verify-email` is refreshed directly, the SPA still loads
 because the static server falls back to `index.html`; a missing asset like
 `/nope.js` returns `404`.
+
+## Checkpoint
+
+- [ ] Home page lists seeded cars with photos; search filters them.
+- [ ] Sign-in reveals **Sell a car** and your listings' action buttons.
+- [ ] Publishing with a photo shows the new card at the top.
+- [ ] Signing out hides writes again; reads still work.
 
 Next: [test and extend]({{< relref "/docs/tutorial/08-testing-and-next.md" >}}).

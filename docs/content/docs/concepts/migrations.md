@@ -45,7 +45,11 @@ gitignored.
 - `verifications` — id, user_id FK cascade, purpose (`email_verify`,
   `password_reset`), unique token_hash, expires_at, created_at, used_at.
 
-## Project schema
+## Project schema (example app)
+
+The migrations below belong to the worked-example car app, not to the
+boilerplate. A real project writes its own files in the same directory;
+only the auth family ships with `lib`.
 
 - `00001_cars.sql` — `cars` table: id text PK, make, model, year, price,
   mileage, description, created_at, updated_at; index on `created_at`.

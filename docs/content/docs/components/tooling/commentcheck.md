@@ -22,29 +22,79 @@ Configured in `commentcheck.toml`:
   `**/*.sql`, `**/*.md`.
 - Excluded: `web/node_modules/**`, `web/dist/**`,
   `internal/db/migrations/**`, `**/*_test.go`.
-- Suppress one line with `//commentcheck:ignore` or
-  `//commentcheck:ignore-next-line`.
+
+## Suppressing findings
+
+- Same line: `// TODO: ignored on this line //commentcheck:ignore`
+- Next line: `// commentcheck:ignore-next-line` followed by the finding.
+- Standalone directive: a line containing only `commentcheck:ignore` (for
+  example `// commentcheck:ignore` or `<!-- commentcheck:ignore -->`)
+  suppresses that line and the immediately following line:
+
+```go
+// commentcheck:ignore
+// FIXME: God only knows how we will fix this
+```
+
+## Profiles
+
+Profiles let hooks apply different severity and failure rules without editing
+the base rules. Define them in `commentcheck.toml`:
+
+```toml
+[profiles.commit]
+fail_on = "warn"
+
+[profiles.commit-main]
+fail_on = "warn"
+
+[profiles.push]
+fail_on = "error"
+[[profiles.push.rule]]
+# commentcheck:ignore
+tag = "FIXME"
+level = "warn"
+
+[profiles.push-main]
+fail_on = "error"
+[[profiles.push-main.rule]]
+# commentcheck:ignore
+tag = "FIXME"
+level = "error"
+```
+
+- A profile can override `fail_on`, `level` (default level for rules declared
+  in that profile), and `rule` entries by tag. Rule levels accept `warn`,
+  `error`, or `off` (removes the tag).
+- Selection: `--profile push` checks for `push-<branch>` first and falls back
+  to `push`. The branch comes from `--branch`, `COMMENTCHECK_BRANCH`, or the
+  current git branch. With no profiles defined, the base config is used.
+- Example: `push` makes FIXME a warning and `fail_on = "error"` so it passes; <!-- commentcheck:ignore -->
+  on `main`, `push-main` makes FIXME an error again so pushes fail. <!-- commentcheck:ignore -->
+- Precedence: CLI flags > environment > selected profile > base config.
 
 ## Usage
 
 ```sh
-mise run check:comments          # staged lines only (uses --staged)
-go run ./scripts/commentcheck --all
+mise run check:comments          # staged lines, --profile commit
+mise run check:comments:push     # all tracked files, --profile push
+go run ./scripts/commentcheck --all --profile push --branch main
 go run ./scripts/commentcheck --format github --fail-on error
 ```
 
-Flags: `--staged`, `--all`, `--config`, `--fail-on`, `--format text|github`,
-`--quiet`.
+Flags: `--staged`, `--all`, `--config`, `--profile`, `--branch`, `--fail-on`,
+`--format text|github`, `--quiet`.
 
 Exit code is 1 when errors are found, or when `fail-on` is `warn` and warnings
-exist.
+exist. `fail-on error` reports warnings but exits 0.
 
 ## Environment
 
-`COMMENTCHECK_CONFIG`, `COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`,
-`COMMENTCHECK_EXCLUDE`, `COMMENTCHECK_FAIL_ON`. `mise.toml` sets
-`COMMENTCHECK_CONFIG=commentcheck.toml` and `COMMENTCHECK_FAIL_ON=warn` for
-tasks; `commentcheck.toml` is also read by default when no env is set.
+`COMMENTCHECK_CONFIG`, `COMMENTCHECK_PROFILE`, `COMMENTCHECK_BRANCH`,
+`COMMENTCHECK_LEVEL`, `COMMENTCHECK_TAGS`, `COMMENTCHECK_EXCLUDE`,
+`COMMENTCHECK_FAIL_ON`. `mise.toml` sets `COMMENTCHECK_CONFIG` for tasks and
+hooks; `commentcheck.toml` is also read by default when no env is set.
 
 Status: opt-in developer tool; run manually or through the lefthook
-pre-commit hook. Env- and config-backed (`commentcheck.toml` + flags).
+pre-commit (`--profile commit`) and pre-push (`--profile push`) hooks.
+Env- and config-backed (`commentcheck.toml` + flags).

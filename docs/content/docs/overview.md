@@ -32,10 +32,10 @@ with your own code (React, Vue, SSR, or no UI). See
 ```text
 cmd/api/main.go                    composition root: config, wiring, routes, static
   └─ internal/app                  project App embedding *lib.App, owns project services
-       ├─ internal/models          domain structs + CRUD functions over lib/models.Querier
-       ├─ internal/services        business logic over *sql.DB
-       ├─ internal/routes          huma/chi route registration
-       └─ internal/db              schema, queries, seed, goose migrations
+       ├─ internal/models          EXAMPLE domain structs + CRUD over lib/models.Querier
+       ├─ internal/services        EXAMPLE business logic over *sql.DB
+       ├─ internal/routes          EXAMPLE huma/chi route registration
+       └─ internal/db              EXAMPLE schema, seed, goose migrations (auth schema stays in lib)
   └─ lib                           reusable plumbing (never imports internal)
        ├─ lib/auth                 auth service, CSRF, huma routes, guards, embedded migrations
        ├─ lib/middlewares          request logging, audit, rate limit, cache

@@ -8,6 +8,14 @@ understand how validation and docs come for free, and call them with curl.
 
 **Files:** `internal/routes/car.go`, `cmd/api/main.go`, `lib/openapi.go`.
 
+In this step you'll turn the service into a real API. This is where Huma earns its keep: typed structs become validation, OpenAPI and the Scalar UI with no extra code. You'll call every operation with curl and read the exact responses — including the failures.
+
+By the end of this step, you will have:
+
+- registered five car operations (two public reads, three protected writes),
+- seen `201`/`401`/`403`/`422` responses produced by the same struct tags,
+- browsed the generated docs at `/docs`.
+
 ## Operations first
 
 Huma operations are declared with `huma.Register`. Each one carries an
@@ -279,5 +287,12 @@ curl -s http://127.0.0.1:8080/openapi.json | jq '.paths | keys'
 > [!NOTE]
 > `GET /api/cars/{id}` requires a UUID; an unknown UUID returns `404` with
 > `{"title":"Not Found","status":404,"detail":"car not found"}`.
+
+## Checkpoint
+
+- [ ] `POST /api/cars` without credentials returns `401`.
+- [ ] With cookie + `X-CSRF-Token` it returns `201` including `sellerId`.
+- [ ] Editing another seller's listing returns `403`.
+- [ ] Invalid `year` returns `422` before your handler runs.
 
 Next: [accounts and auth]({{< relref "/docs/tutorial/05-auth.md" >}}).

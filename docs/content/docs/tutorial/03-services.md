@@ -9,6 +9,14 @@ composition root constructs and stores them.
 **Files:** `internal/services/car.go`, `internal/app/app.go`,
 `lib/uploads/service.go` (constructed the same way in step 6).
 
+In this step you'll add the layer most tutorials skip — and the one that keeps this boilerplate testable. `CarService` is deliberately thin: it owns error wrapping, logging and the ownership rule, and it knows nothing about HTTP.
+
+By the end of this step, you will have:
+
+- traced a create call through routes → service → model → SQLite,
+- seen why `ErrCarForbidden` must survive wrapping (`%w`),
+- confirmed `internal/services` has zero HTTP dependencies.
+
 ## Why a service layer?
 
 Models answer "how do I read/write rows?". Services answer "what does the app
@@ -191,5 +199,11 @@ go test ./internal/...
 > For a deeper test, write a test that uses a temporary SQLite database and
 > calls `services.NewCarService(db, log)`. The `CarService` takes `*sql.DB`,
 > so it works without starting an HTTP server.
+
+## Checkpoint
+
+- [ ] `go list -deps ./internal/services` shows no `huma`/`chi`.
+- [ ] `go test ./internal/...` passes.
+- [ ] You can point at exactly where ownership is enforced (`UpdateCar`/`DeleteCar`).
 
 Next: [expose the REST API]({{< relref "/docs/tutorial/04-routes-and-openapi.md" >}}).

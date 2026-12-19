@@ -57,7 +57,11 @@ Required: yes. Config-backed: `lib.Config` sections (`Database`, `Auth`,
 `WithCache`, `WithLogging`, `WithAudit`, `WithUploads`, `WithJobs`,
 `WithLogs`. Env-backed through `ConfigFromEnv`.
 
-## `internal/app.App`
+## `internal/app.App` (example wiring)
+
+The struct below is the shipped example's wiring: `CarService` is sample
+domain code, while `Uploads`/`Jobs` show how boilerplate `lib` services are
+stored. Keep the embedding pattern; substitute your own services.
 
 ```go
 type App struct {

@@ -88,6 +88,9 @@ CORS middleware; `WithCredentials` on the dev proxy is the only CORS helper.
 
 ## Calling the API
 
+The snippets call the example app's `/api/cars` endpoints; substitute your
+own resource paths — the axios/CSRF wiring is identical for any resource.
+
 Use [axios](https://axios-http.com/docs/api) with credentials, echo the
 readable `csrf` cookie as `X-CSRF-Token` on unsafe methods
 (cookie-session mutations require it; bearer clients bypass), and surface

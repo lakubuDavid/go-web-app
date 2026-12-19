@@ -6,6 +6,14 @@ weight: 8
 **Goal:** verify the whole project with Go's test tooling, generate the next
 resource with the scaffold script, and know where to go before deploying.
 
+In this final step you'll prove everything still works: run the full test suite, generate a brand-new resource with the scaffold script, and see exactly which pieces you'd touch first in a real project. If every earlier checkpoint passed, this step should feel anticlimactic — that's the point.
+
+By the end of this step, you will have:
+
+- run `go test ./...` green across all packages,
+- generated a `blogPost` resource and wired its three remaining steps,
+- a shortlist of extension points (owner rules, jobs, real email) with pointers.
+
 ## Run the test suite
 
 ```sh
@@ -146,3 +154,8 @@ flowchart TB
 
 Back to the [tutorial overview]({{< relref "/docs/tutorial/_index.md" >}}) or explore the
 [how-to guides]({{< relref "/docs/how-to/_index.md" >}}).
+## Checkpoint
+
+- [ ] `go test ./...`, `go vet ./...`, `go build ./...` all pass.
+- [ ] The scaffolded `blogPost` files exist and compile after wiring.
+- [ ] You can name the first three changes you'd make for a real product.

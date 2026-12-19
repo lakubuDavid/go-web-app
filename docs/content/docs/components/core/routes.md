@@ -7,6 +7,12 @@ Route files live in `internal/routes` (template: `internal/routes/car.go`).
 They adapt HTTP to services: request/response structs, Huma operations or chi
 handlers, error mapping.
 
+> [!IMPORTANT]
+> **Worked example.** The car code on this page illustrates the boilerplate
+> pattern with one concrete domain. The pattern is the boilerplate; the car
+> types, functions and routes are sample application code to replace with
+> your own domain. See [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}).
+
 ## Conventions
 
 - A route package receives `*app.App` (template) or the specific dependencies
