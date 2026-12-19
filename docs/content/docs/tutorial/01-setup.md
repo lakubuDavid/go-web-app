@@ -24,6 +24,8 @@ DATABASE_URL=./data/db/app.db
 APP_ENV=development
 AUTH_SECRET=dev-only-change-me-at-least-32-bytes
 CACHE_ENABLED=true
+LOG_FORMAT=text
+LOG_OUTPUT=both
 ```
 
 Configuration is layered (see
@@ -53,7 +55,7 @@ What each task does (defined in `mise.toml`):
 | Task | Action |
 |---|---|
 | `mise install` | Installs Go, goose, Air, lefthook, gitleaks and usql at the pinned versions |
-| `mise run db:up` | Creates the SQLite parent directory, applies auth migrations to `goose_auth_version`, then project migrations (`cars`) |
+| `mise run db:up` | Creates the SQLite parent directory, applies auth migrations to `goose_auth_version`, then project migrations (`cars`, car images, car ownership) |
 | `mise run db:seed` | Runs `internal/db/seed.sql` through [usql](https://github.com/xo/usql): the demo account and six listings with photos |
 
 ## 3. Start the server
@@ -72,25 +74,32 @@ go run ./cmd/api
 
 ## What to expect
 
-The server log prints one line when it is ready:
+With `LOG_OUTPUT=both` + `LOG_FORMAT=text` above, the terminal prints one
+line when the server is ready (timestamps vary):
 
 ```text
 time=... level=INFO msg="lib: server listening" addr=127.0.0.1:8080
 ```
+
+Without those overrides the defaults apply: JSON lines appended to
+`./data/logs/app.log` (`LOG_OUTPUT=file`). See
+[application logging]({{< relref "/docs/components/lib/logging.md" >}}).
 
 The startup order is fixed by `cmd/api/main.go`:
 
 ```mermaid
 flowchart LR
   A["loadEnv<br/>.env.local, .env"] --> B["lib.ConfigFromEnv<br/>overlay env + options + validate"]
-  B --> C["app.New(cfg)<br/>router + Huma API"]
+  B --> L["logging.New(cfg.Logs)<br/>slog destination (file/stdout)"]
+  L --> C["app.New(cfg)<br/>router + Huma API"]
   C --> D["ConnectDatabase<br/>ping with 10s timeout"]
   D --> E["InitAuth<br/>auth.Service"]
-  E --> F["InitServices<br/>CarService + uploads.Service"]
+  E --> F["InitServices<br/>CarService + uploads.Service + jobs.Service"]
   F --> G["SetupMiddlewares<br/>global chain"]
   G --> H["Register routes<br/>auth, uploads, cars"]
   H --> I["WithStaticServer<br/>web/ with SPA fallback"]
-  I --> J["App.Run<br/>Huma CLI + graceful shutdown"]
+  I --> K["Jobs.Run (when enabled)<br/>Redis workers in goroutine"]
+  K --> J["App.Run<br/>Huma CLI + graceful shutdown"]
 ```
 
 Open three URLs:
@@ -159,6 +168,8 @@ If something fails:
 | `no such table: cars` | Migrations were not applied: `mise run db:up` |
 | Empty listing page / count `0` | Seed was not loaded: `mise run db:seed` |
 | `AUTH_SECRET must be at least 32 bytes` | Your `.env.local` overrides the example with a short secret |
+| No log output in the terminal | Default `LOG_OUTPUT=file`: check `./data/logs/app.log`, or set `LOG_OUTPUT=both` |
+| `403 invalid csrf token` on a curl write | Cookie mutations need `X-CSRF-Token` from `GET /auth/csrf` (see [step 5]({{< relref "/docs/tutorial/05-auth.md" >}})) |
 | Uploads return `404` | Expected: uploads are opt-in until [step 6]({{< relref "/docs/tutorial/06-uploads.md" >}}) |
 
 Next: [model the data]({{< relref "/docs/tutorial/02-models-and-migrations.md" >}}).

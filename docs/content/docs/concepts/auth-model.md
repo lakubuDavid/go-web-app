@@ -52,6 +52,30 @@ Two credentials are issued together when a session starts:
   removed, bearer authentication is refused; if `cookie` is removed, no
   session cookie is set and cookie credentials are ignored.
 
+## CSRF
+
+Cookie-session mutations are protected by double-submit CSRF
+(`auth.CSRF`, on by default via `AUTH_CSRF=true`):
+
+- The middleware ensures a readable `csrf` cookie (`AUTH_CSRF_COOKIE_NAME`,
+  not `HttpOnly`) on safe requests (`GET`/`HEAD`/`OPTIONS`) and stores the
+  token on the request context (`auth.CSRFTokenFromContext`).
+- Unsafe methods (`POST`/`PUT`/`PATCH`/`DELETE`) with a session cookie must
+  echo the token in the `X-CSRF-Token` header; comparison is constant-time
+  and failure returns `403` problem+json (`invalid csrf token`).
+- Bearer requests (`Authorization: Bearer …` with the bearer transport
+  enabled), anonymous requests (auth guards still return `401`), and
+  cookie-transport-disabled setups bypass the check. `AUTH_CSRF=false`
+  installs a no-op middleware.
+- `GET /auth/csrf` returns `{csrfToken}` (and sets the cookie when the
+  middleware is absent) for clients that need a token before their first
+  safe request.
+- Validation: when enabled, the CSRF cookie name must be non-empty and
+  differ from the session cookie name.
+
+Browser clients read the `csrf` cookie (or call `GET /auth/csrf`) and send
+`X-CSRF-Token` on mutations; the example SPA does this in its `api()` helper.
+
 ## Account lockout
 
 - `AUTH_LOCK_AFTER` consecutive failed sign-ins (default 5) lock the account
@@ -106,5 +130,7 @@ guard tests free of a database.
 ## Cleanup
 
 `Service.PurgeExpiredSessions(ctx)` deletes revoked and expired session rows.
-It exists but is not scheduled by the boilerplate; wire it to your own
-periodic job. Status classification: not included as a running job.
+It exists but is not scheduled by the boilerplate; with jobs enabled, register
+a handler that calls it (for example via a delayed-workflow step pattern), or
+wire your own periodic job. Status classification: not included as a running
+job.

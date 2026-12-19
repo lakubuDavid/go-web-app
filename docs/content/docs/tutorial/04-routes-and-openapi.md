@@ -35,8 +35,8 @@ huma.Register(api, huma.Operation{
 | `list-cars` | `GET /api/cars` | public | `200 {"cars": [...]}` |
 | `get-car` | `GET /api/cars/{id}` | public | `200 {"car": {...}}` |
 | `create-car` | `POST /api/cars` | required | `201 {"car": {...}}` |
-| `update-car` | `PUT /api/cars/{id}` | required | `200 {"car": {...}}` |
-| `delete-car` | `DELETE /api/cars/{id}` | required | `204` |
+| `update-car` | `PUT /api/cars/{id}` | required (owner or admin) | `200 {"car": {...}}` |
+| `delete-car` | `DELETE /api/cars/{id}` | required (owner or admin) | `204` |
 
 Protected operations add one inline middleware:
 
@@ -69,6 +69,10 @@ type carPayload struct {
     Description string `json:"description" required:"false" maxLength:"2000" doc:"Listing description"`
     ImageURL    string `json:"imageUrl" required:"false" maxLength:"2048" doc:"Listing image URL"`
 }
+
+// sellerId is never taken from the payload: the create handler stamps it
+// from the authenticated principal (auth.RequirePrincipal(ctx)), and
+// update/delete pass the actor ID (+ admin flag) to CarService.
 ```
 
 Responses wrap the domain type in a small envelope so JSON reads naturally and
@@ -96,6 +100,9 @@ Handlers translate domain errors to HTTP once, in `writeCarError`:
 func writeCarError(log *slog.Logger, action string, err error) error {
     if errors.Is(err, models.ErrCarNotFound) {
         return huma.Error404NotFound("car not found")
+    }
+    if errors.Is(err, models.ErrCarForbidden) {
+        return huma.Error403Forbidden("you do not own this listing")
     }
     if log != nil {
         log.Error("routes: car "+action, "error", err)
@@ -162,19 +169,25 @@ curl -s -X POST http://127.0.0.1:8080/api/cars \
   -d '{"make":"Mazda","model":"CX-5","year":2021,"price":26500}'
 ```
 
-Expected `401` problem+json. Sign in to a cookie jar (explained fully in
-[step 5]({{< relref "/docs/tutorial/05-auth.md" >}})):
+Expected `401` problem+json. Sign in to a cookie jar and fetch a CSRF token
+(explained fully in [step 5]({{< relref "/docs/tutorial/05-auth.md" >}})):
 
 ```sh
 curl -s -c /tmp/cars.cookies -X POST http://127.0.0.1:8080/auth/sign-in \
   -H 'Content-Type: application/json' \
   -d '{"email":"seller@example.com","password":"correct horse battery staple"}'
+
+CSRF=$(curl -s -b /tmp/cars.cookies -c /tmp/cars.cookies \
+  http://127.0.0.1:8080/auth/csrf | jq -r .csrfToken)
 ```
 
-Create a listing with that cookie:
+Create a listing with that cookie + CSRF token (without
+`X-CSRF-Token`, cookie-session mutations fail with `403`; bearer clients
+bypass CSRF):
 
 ```sh
 curl -s -b /tmp/cars.cookies -X POST http://127.0.0.1:8080/api/cars \
+  -H "X-CSRF-Token: $CSRF" \
   -H 'Content-Type: application/json' \
   -d '{"make":"Mazda","model":"CX-5","year":2021,"price":26500,"mileage":24000,"description":"Tutorial demo listing."}'
 ```
@@ -192,6 +205,7 @@ Expected `201` (IDs and timestamps vary; `$schema` omitted here):
     "mileage": 24000,
     "description": "Tutorial demo listing.",
     "imageUrl": "",
+    "sellerId": "0190f8c0-1000-7000-8000-000000000001",
     "createdAt": "2026-12-18T16:57:22.335137Z",
     "updatedAt": "2026-12-18T16:57:22.335137Z"
   }
@@ -202,6 +216,7 @@ Invalid data is rejected before the handler with `422`:
 
 ```sh
 curl -s -b /tmp/cars.cookies -X POST http://127.0.0.1:8080/api/cars \
+  -H "X-CSRF-Token: $CSRF" \
   -H 'Content-Type: application/json' \
   -d '{"make":"X","model":"Y","year":1800,"price":10}'
 ```
@@ -227,7 +242,7 @@ sequenceDiagram
     participant A as auth.HumaMiddleware
     participant S as CarService
 
-    C->>M: POST /api/cars + session cookie
+    C->>M: POST /api/cars + session cookie + X-CSRF-Token
     M->>H: RequestID, log, rate limit, audit, recover, cache
     H->>H: Decode JSON + validate fields
     alt field validation fails
@@ -254,10 +269,12 @@ curl -s http://127.0.0.1:8080/openapi.json | jq '.paths | keys'
 
 - `/docs` renders the Scalar UI with the **cars** tag and the five operations.
 - `/openapi.json` paths include `/api/cars` and `/api/cars/{id}`.
-- `GET /api/cars` is public; `POST` without credentials returns `401`;
-  `POST` with the session cookie returns `201` with the stored row;
-  `PUT /api/cars/{id}` returns the updated row; `DELETE /api/cars/{id}`
-  returns `204`.
+- `GET /api/cars` is public; `POST` without credentials returns `401`, and
+  with a session cookie but no CSRF token returns `403`;
+  `POST` with cookie + `X-CSRF-Token` (or a bearer token) returns `201` with
+  the stored row including `sellerId`;
+  `PUT /api/cars/{id}` by another non-admin seller returns `403`;
+  `DELETE /api/cars/{id}` by the owner returns `204`.
 
 > [!NOTE]
 > `GET /api/cars/{id}` requires a UUID; an unknown UUID returns `404` with

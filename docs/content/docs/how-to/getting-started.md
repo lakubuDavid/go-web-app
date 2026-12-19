@@ -15,7 +15,10 @@ variables win over both. The example file sets SQLite (`DB_DRIVER=sqlite`,
 `GOOSE_DBSTRING=./data/db/app.db`), `AUTH_SECRET` (development value — replace
 before deploying), `OPENAPI` defaults and `CACHE_ENABLED=true`. To enable
 photo uploads, add `UPLOADS_ENABLED=true` and `UPLOADS_DIR=./data/uploads` to
-`.env.local` (the example block is commented out).
+`.env.local` (the example block is commented out). Application logs default
+to JSON in `./data/logs/app.log`; add `LOG_OUTPUT=both` (and optionally
+`LOG_FORMAT=text`) to also see them in the terminal. Redis jobs stay off
+until `JOBS_ENABLED=true`.
 
 ## 2. Tools
 
@@ -28,12 +31,13 @@ Installs Go, goose, Air, lefthook, gitleaks, usql.
 ## 3. Migrations and seed
 
 ```sh
-mise run db:up       # auth migrations, then project migrations (cars, car images)
+mise run db:up       # auth migrations, then project migrations (cars, car images, car ownership)
 mise run db:seed     # demo listings with photos + demo account
 ```
 
-`data/db/app.db` and `data/uploads/` live under `./data/` (gitignored);
-`db:up` creates the SQLite directory before migrating.
+`data/db/app.db`, `data/uploads/` and `data/logs/app.log` live under
+`./data/` (gitignored); `db:up` creates the SQLite directory before
+migrating.
 
 ## 4. Run
 
@@ -52,7 +56,8 @@ go run ./cmd/api
 | http://127.0.0.1:8080/uploads/... | Uploaded files (when uploads are enabled) |
 
 Demo account from the seed: `seller@example.com` / `correct horse battery
-staple`.
+staple`. Cookie-session writes also need the CSRF token (`GET /auth/csrf` →
+`X-CSRF-Token` header; the SPA handles this automatically).
 
 The full build-along guide is the [tutorial]({{< relref "/docs/tutorial/_index.md" >}}).
 

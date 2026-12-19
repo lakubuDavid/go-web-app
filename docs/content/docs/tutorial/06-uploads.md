@@ -158,12 +158,16 @@ Sign in first to get a cookie jar (from [step 5]({{< relref "/docs/tutorial/05-a
 curl -s -c /tmp/cars.cookies -X POST http://127.0.0.1:8080/auth/sign-in \
   -H 'Content-Type: application/json' \
   -d '{"email":"seller@example.com","password":"correct horse battery staple"}'
+
+CSRF=$(curl -s -b /tmp/cars.cookies -c /tmp/cars.cookies \
+  http://127.0.0.1:8080/auth/csrf | jq -r .csrfToken)
 ```
 
 Upload any JPEG, PNG, WebP or GIF:
 
 ```sh
 curl -s -b /tmp/cars.cookies -X POST http://127.0.0.1:8080/api/uploads \
+  -H "X-CSRF-Token: $CSRF" \
   -F 'file=@/path/to/car.png;type=image/png' | jq
 ```
 
@@ -185,6 +189,7 @@ Attach the URL to a new listing:
 
 ```sh
 curl -s -b /tmp/cars.cookies -X POST http://127.0.0.1:8080/api/cars \
+  -H "X-CSRF-Token: $CSRF" \
   -H 'Content-Type: application/json' \
   -d '{"make":"Mazda","model":"CX-5","year":2021,"price":26500,"imageUrl":"/uploads/01a28a16-3be5-74ab-a790-df4de89a28ab.png"}'
 ```
@@ -203,6 +208,7 @@ Failure cases to verify:
 | Request | Status | Body detail |
 |---|---|---|
 | `POST /api/uploads` without credentials | `401` | `unauthorized` |
+| `POST /api/uploads` with cookie but no `X-CSRF-Token` | `403` | `invalid csrf token` |
 | `POST /api/uploads` with chat or other non-image text file | `415` | `unsupported file type` |
 | File larger than `UPLOADS_MAX_BYTES` | `413` | `file too large` |
 | Empty file | `422` | `file is empty` |

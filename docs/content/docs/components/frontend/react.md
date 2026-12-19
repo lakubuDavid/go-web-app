@@ -88,12 +88,25 @@ CORS middleware; `WithCredentials` on the dev proxy is the only CORS helper.
 
 ## Calling the API
 
-Use credentialed `fetch` and parse problem+json errors the same way the
-Alpine example does:
+Use credentialed `fetch`, echo the readable `csrf` cookie as
+`X-CSRF-Token` on unsafe methods (cookie-session mutations require it;
+bearer clients bypass), and parse problem+json errors the same way the
+Alpine example does. On app start, call `GET /auth/csrf` when no `csrf`
+cookie is present so the token exists before the first mutation:
 
 ```tsx
+function csrfToken(): string {
+  const part = document.cookie.split("; ").find((c) => c.startsWith("csrf="));
+  return part ? decodeURIComponent(part.slice("csrf=".length)) : "";
+}
+
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, { credentials: "include", ...init });
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken()) {
+    headers.set("X-CSRF-Token", csrfToken());
+  }
+  const res = await fetch(path, { credentials: "include", ...init, headers });
   if (res.status === 204) return null as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

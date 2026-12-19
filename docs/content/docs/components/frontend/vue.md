@@ -89,13 +89,24 @@ CORS middleware; `WithCredentials` on the dev proxy is the only CORS helper.
 
 ## Calling the API
 
-A small composable mirrors the Alpine helper: credentialed `fetch` plus
-problem+json error extraction:
+A small composable mirrors the Alpine helper: credentialed `fetch`, CSRF
+token echo on unsafe methods (fetch `GET /auth/csrf` on startup when the
+`csrf` cookie is missing), plus problem+json error extraction:
 
 ```ts
 // src/lib/api.ts
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, { credentials: "include", ...init });
+export function csrfToken(): string {
+  const part = document.cookie.split("; ").find((c) => c.startsWith("csrf="));
+  return part ? decodeURIComponent(part.slice("csrf=".length)) : "";
+}
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (!["GET", "HEAD", "OPTIONS"].includes(method) && csrfToken()) {
+    headers.set("X-CSRF-Token", csrfToken());
+  }
+  const res = await fetch(path, { credentials: "include", ...init, headers });
   if (res.status === 204) return null as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

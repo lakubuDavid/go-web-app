@@ -51,9 +51,12 @@ gitignored.
   mileage, description, created_at, updated_at; index on `created_at`.
 - `00002_car_images.sql` — `ALTER TABLE cars ADD COLUMN image_url TEXT NOT
   NULL DEFAULT ''`.
+- `00003_car_ownership.sql` — `ALTER TABLE cars ADD COLUMN seller_id TEXT NOT
+  NULL DEFAULT ''` plus `idx_cars_seller_id`; the seed backfills ownership to
+  the demo seller.
 - Seed (`internal/db/seed.sql`) uses SQLite `INSERT OR IGNORE` and inserts six
-  listings (with Unsplash photo URLs) plus the demo account
-  `seller@example.com` / `correct horse battery staple`.
+  listings (with Unsplash photo URLs, all owned by the demo seller) plus the
+  demo account `seller@example.com` / `correct horse battery staple`.
 
 ## Portability
 

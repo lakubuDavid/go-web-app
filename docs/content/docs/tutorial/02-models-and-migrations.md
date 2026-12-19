@@ -7,7 +7,8 @@ weight: 2
 changes schema without breaking existing databases.
 
 **Files:** `internal/db/migrations/00001_cars.sql`,
-`internal/db/migrations/00002_car_images.sql`, `internal/models/car.go`,
+`internal/db/migrations/00002_car_images.sql`,
+`internal/db/migrations/00003_car_ownership.sql`, `internal/models/car.go`,
 `internal/db/seed.sql`.
 
 ## Migrations as append-only history
@@ -54,6 +55,22 @@ ALTER TABLE cars ADD COLUMN image_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE cars DROP COLUMN image_url;
 ```
 
+Ownership followed the same pattern in `00003_car_ownership.sql`:
+
+```sql
+-- +goose Up
+ALTER TABLE cars ADD COLUMN seller_id TEXT NOT NULL DEFAULT '';
+CREATE INDEX idx_cars_seller_id ON cars (seller_id);
+
+-- +goose Down
+DROP INDEX idx_cars_seller_id;
+ALTER TABLE cars DROP COLUMN seller_id;
+```
+
+The seed backfills `seller_id` to the demo seller for rows created before
+this migration, and new listings store the creator's user ID (see
+[service layer]({{< relref "/docs/tutorial/03-services.md" >}})).
+
 > [!IMPORTANT]
 > Applied migrations are history. Never edit a migration that has run; add the
 > next numbered file (`mise run db:create <name>`). Auth migrations are embedded
@@ -82,6 +99,7 @@ type Car struct {
     Mileage     int       `json:"mileage" doc:"Mileage in miles" minimum:"0"`
     Description string    `json:"description" doc:"Listing description" maxLength:"2000"`
     ImageURL    string    `json:"imageUrl" doc:"Listing image URL" maxLength:"2048"`
+    SellerID    string    `json:"sellerId" doc:"Owner user identifier"`
     CreatedAt   time.Time `json:"createdAt"`
     UpdatedAt   time.Time `json:"updatedAt"`
 }
@@ -94,6 +112,7 @@ type CreateCarParams struct {
     Mileage     int
     Description string
     ImageURL    string
+    SellerID    string
 }
 ```
 
@@ -179,16 +198,16 @@ erDiagram
         INTEGER mileage
         TEXT description
         TEXT image_url
+        TEXT seller_id
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
 ```
 
-The `cars` table has no owner column: in this template any signed-in user may
-edit or delete a listing. That keeps the reference app focused on auth and
-HTTP shape. For a real marketplace, add `owner_id TEXT REFERENCES users(id)`
-in a new migration and check it in `CarService`
-(see [service layer]({{< relref "/docs/tutorial/03-services.md" >}})).
+Listings carry a `seller_id` owner: the create route stamps it from the
+authenticated principal, and update/delete allow only the owner or an
+`admin`, returning `models.ErrCarForbidden` (`403`) otherwise (enforced in
+`CarService`, see [service layer]({{< relref "/docs/tutorial/03-services.md" >}})).
 
 ## Check
 
@@ -203,8 +222,8 @@ curl -s http://127.0.0.1:8080/openapi.json | jq '.components.schemas.Car.propert
 - `db:status` shows both migration families at their latest version.
 - `usql` lists six rows; all have a non-empty `img_len`.
 - The schema keys include `createdAt`, `description`, `id`, `imageUrl`,
-  `make`, `mileage`, `model`, `price`, `updatedAt`, `year` — the same set
-  serialized by `GET /api/cars`.
+  `make`, `mileage`, `model`, `price`, `sellerId`, `updatedAt`, `year` — the
+  same set serialized by `GET /api/cars`.
 
 ## Try it: extend the model
 

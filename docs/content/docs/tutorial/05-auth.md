@@ -16,10 +16,11 @@ routes and attaches guards to protected operations. Reference pages:
 
 ## Routes
 
-`auth.RegisterRoutes` mounts ten operations:
+`auth.RegisterRoutes` mounts eleven operations:
 
 | Method + path | Auth | What it does |
 |---|---|---|
+| `GET /auth/csrf` | public (only when `AUTH_CSRF=true`) | Return `{csrfToken}` and set the readable `csrf` cookie if needed |
 | `POST /auth/sign-up` | public | Create a user, send the verification email, optionally open a session (`201`) |
 | `POST /auth/sign-in` | public | Verify credentials; set the session cookie (`200`) |
 | `POST /auth/token` | public | Return `{accessToken, refreshToken, expiresIn}` for API clients |
@@ -53,6 +54,23 @@ The same opaque session token doubles as the refresh token: `POST
 /auth/token/refresh` rotates its hash and returns a new pair. Guards try the
 bearer token first, then the cookie, and check `AUTH_TRANSPORTS` (default
 `cookie,bearer`) so you can disable either transport.
+
+## CSRF protection
+
+Cookie-session mutations are protected by a double-submit token
+(`auth.CSRF`, on by default):
+
+- Safe requests receive a readable `csrf` cookie (not `HttpOnly`); clients
+  echo its value in `X-CSRF-Token` on `POST`/`PUT`/`PATCH`/`DELETE`.
+  Comparison is constant-time; failure returns `403` (`invalid csrf token`).
+- Bearer requests, anonymous requests (guards return `401`), and
+  `AUTH_CSRF=false` setups bypass the check.
+- `GET /auth/csrf` returns the token from the request context, or mints one
+  and sets the cookie when the middleware is not installed.
+
+The SPA does this automatically in its `api()` helper (see
+[step 7]({{< relref "/docs/tutorial/07-frontend.md" >}})). Full details:
+[auth model]({{< relref "/docs/concepts/auth-model.md#csrf" >}}).
 
 ## Passwords and protection
 
@@ -121,6 +139,19 @@ Use the cookie:
 curl -s -b /tmp/cars.cookies http://127.0.0.1:8080/auth/session | jq '.user | {id, email, role}'
 ```
 
+Cookie-session mutations also need the CSRF token. Fetch it (the response
+sets/refreshes the readable `csrf` cookie in your jar):
+
+```sh
+CSRF=$(curl -s -b /tmp/cars.cookies -c /tmp/cars.cookies \
+  http://127.0.0.1:8080/auth/csrf | jq -r .csrfToken)
+echo "$CSRF" | cut -c1-16
+```
+
+Expected: a 43-character token. Send it as `X-CSRF-Token` on writes, e.g.
+`curl -b /tmp/cars.cookies -H "X-CSRF-Token: $CSRF" -X POST .../api/cars`.
+Bearer-token requests (below) skip this check.
+
 ### Bearer tokens for API clients
 
 ```sh
@@ -157,11 +188,13 @@ working because the session hash was rotated.
 ### Sign out
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/cars.cookies -X POST http://127.0.0.1:8080/auth/sign-out
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/cars.cookies \
+  -H "X-CSRF-Token: $CSRF" -X POST http://127.0.0.1:8080/auth/sign-out
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/cars.cookies http://127.0.0.1:8080/auth/session
 ```
 
-Expected: `204` then `401`. Signing out revokes the session row immediately.
+Expected: `204` then `401`. Signing out is itself a cookie-session mutation,
+so it needs the CSRF header. Revoking happens immediately.
 
 ### Sign up and verification
 
@@ -228,7 +261,10 @@ sequenceDiagram
     S->>DB: lookup SHA-256(token hash)
     S-->>B: 200 {user}
 
-    B->>R: POST /auth/sign-out
+    B->>R: GET /auth/csrf
+    R-->>B: {csrfToken} + Set-Cookie csrf
+    B->>R: mutations send X-CSRF-Token (auth.CSRF verifies)
+    B->>R: POST /auth/sign-out + X-CSRF-Token
     R->>S: SignOut(session id)
     S->>DB: mark session revoked
     S-->>B: 204 + clear cookie

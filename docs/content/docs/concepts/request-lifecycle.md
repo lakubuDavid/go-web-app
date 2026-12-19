@@ -24,9 +24,10 @@ RequestID
   → RequestLog
     → RateLimit
       → Audit
-        → Recover
-          → Cache
-            → router (huma operations + chi handlers)
+        → CSRF
+          → Recover
+            → Cache
+              → router (huma operations + chi handlers)
 ```
 
 | Layer | Reads | Writes | Disabled when |
@@ -35,6 +36,7 @@ RequestID
 | `RequestLog` | `LoggingConfig`, principal capture, forwarded headers if `TrustProxy` | one log line (4xx warn, 5xx error) | `LoggingConfig.Enabled=false` |
 | `RateLimit` | `RateLimitConfig`, `Limiter`, client IP / route / user | `X-RateLimit-*`, `429` + `Retry-After`, or `503` | `RateLimitConfig.Enabled=false` |
 | `Audit` | `Auditor`, methods list, principal capture | `http.request` audit event | auditor disabled/nil |
+| `CSRF` | `auth.Config`, session + CSRF cookies, `X-CSRF-Token` header | CSRF cookie on safe requests; `403` on mismatched cookie-session mutations | `AUTH_CSRF=false` (no-op); bearer/anonymous requests bypass |
 | `Recover` | panic value | logged stack, `500` problem+json | never |
 | `Cache` | `CacheConfig`, `CacheStore`, credentials | `X-Cache: HIT/MISS`, cached response | `CacheConfig.Enabled=false` |
 

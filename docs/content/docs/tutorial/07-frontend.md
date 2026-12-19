@@ -71,12 +71,21 @@ State includes:
 | `resetting`, `resetDone`, `resetError`, `resetPassword` | `/reset-password` view |
 
 The shared API helper keeps requests same-origin (so the session cookie is
-sent), serializes JSON unless the body is already a `FormData`, returns `null`
+sent), echoes the readable `csrf` cookie as `X-CSRF-Token` on unsafe methods
+(fetched from `GET /auth/csrf` on startup by `ensureCsrf()` when missing),
+serializes JSON unless the body is already a `FormData`, returns `null`
 for `204`, and extracts friendly messages from problem+json responses:
 
 ```js
 async api(path, options = {}) {
   const init = { credentials: 'same-origin', ...options };
+  const method = (init.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const token = readCookie('csrf');
+    if (token) {
+      init.headers = { 'X-CSRF-Token': token, ...(init.headers || {}) };
+    }
+  }
   if (init.body !== undefined && typeof init.body !== 'string' && !(init.body instanceof FormData)) {
     init.headers = { 'Content-Type': 'application/json', ...(init.headers || {}) };
     init.body = JSON.stringify(init.body);
@@ -124,12 +133,19 @@ a reload.
   in the browser.
 - **Auth**: sign-in, sign-up and forgot-password post to `/auth/*`; after
   sign-in or sign-up the app refreshes the session and listings. A `401` on a
-  save or delete clears `user` and asks the user to sign in again.
+  save or delete clears `user` and asks the user to sign in again; a `403`
+  shows "You can only edit/delete your own listings."
+- **CSRF**: `ensureCsrf()` calls `GET /auth/csrf` on init when no `csrf`
+  cookie is present, and `api()` adds `X-CSRF-Token` on unsafe methods.
 - **Create/Edit**: the **Sell a car** button (visible when `user` is set) opens
   the form. `saveCar()` validates numbers client-side (`1900..2100` year,
   non-negative price/mileage) and calls `POST /api/cars` or
-  `PUT /api/cars/{id}` with the JSON payload including `imageUrl`.
+  `PUT /api/cars/{id}` with the JSON payload including `imageUrl`. The
+  server stamps `sellerId` from the principal on create and rejects
+  non-owner writes with `403`.
 - **Delete**: confirmation dialog, then `DELETE /api/cars/{id}`, reload list.
+  Edit/Delete only render when `canManage(car)` — the listing's `sellerId`
+  matches the signed-in user, or the user has the `admin` role.
 - **Photo upload**: the file input calls `uploadImage(event)`, which posts
   `FormData` to `/api/uploads` and stores the returned `url` in
   `carForm.imageUrl`. A preview `<img>` renders it before saving; the listing
@@ -207,10 +223,11 @@ Run the app with uploads enabled ([step 6]({{< relref "/docs/tutorial/06-uploads
 4. **Publish with photo** — click **Sell a car**, fill the fields, choose an
    image. While uploading the hint says "Uploading photo…", then a preview
    appears. Submit: a success message shows and the new listing appears at the
-   top with its photo.
-5. **Edit / Delete** — **Edit** opens the same form prefilled (including the
-   photo); saving updates the card. **Delete** asks for confirmation, then
-   removes it.
+   top with its photo and your `sellerId`.
+5. **Edit / Delete** — only on your own listings (or as `admin`): **Edit**
+   opens the same form prefilled (including the photo); saving updates the
+   card. **Delete** asks for confirmation, then removes it. Other sellers'
+   listings show no action buttons.
 6. **Sign out** — the user email and listing action buttons disappear; reads
    keep working because they are public.
 7. **Uploads disabled** — with `UPLOADS_ENABLED=false`, choosing a photo

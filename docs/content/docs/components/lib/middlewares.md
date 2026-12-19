@@ -18,9 +18,12 @@ with chi, `net/http` and Huma.
    Disabled via `LOGGING_ENABLED=false` or `LoggingConfig.Enabled=false`.
 3. `RateLimit(limiter, cfg.RateLimit, log)` — see below.
 4. `Audit(auditor)` — records mutating requests after the handler completes.
-5. `Recover(log)` — converts panics into a logged `500` problem+json response
+5. `auth.CSRF(cfg.Auth)` — double-submit CSRF for cookie-session mutations
+   (no-op when `AUTH_CSRF=false`; bearer/anonymous requests bypass). See
+   [auth model]({{< relref "/docs/concepts/auth-model.md#csrf" >}}).
+6. `Recover(log)` — converts panics into a logged `500` problem+json response
    (re-panics `http.ErrAbortHandler`).
-6. `Cache(store, cfg.Cache, log)` — opt-in response cache.
+7. `Cache(store, cfg.Cache, log)` — opt-in response cache.
 
 `middlewares.Chain(a, b, c)` composes explicitly; the first argument is
 outermost.

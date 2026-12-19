@@ -11,8 +11,10 @@ container platform or VM.
 Minimum settings:
 
 ```sh
-APP_ENV=production            # JSON structured logs
+APP_ENV=production            # IsDev()=false; logging is controlled by LOG_* below
 APP_NAME=my-app
+LOG_OUTPUT=both               # stdout for the container log collector + file fallback
+LOG_ROTATION=true             # optional size-based rotation (see lib/logging)
 SERVICE_HOST=0.0.0.0          # container platforms require binding all interfaces
 SERVICE_PORT=8000             # match the exposed port (or pass --host/--port)
 AUTH_SECRET=<openssl rand -base64 48>
@@ -20,6 +22,7 @@ AUTH_BASE_URL=https://go-boilerplate.example.com
 AUTH_COOKIE_SECURE=true
 DB_DRIVER=postgres            # or sqlite only with persistent disk
 DATABASE_URL=postgres://...
+# JOBS_ENABLED=true           # optional Redis workers (needs JOBS_REDIS_URL/REDIS_URL)
 ```
 
 Optional hardening:
@@ -46,6 +49,12 @@ Notes:
   volume with SQLite), or swap `LocalStore` for an object-store `uploads.Store`.
   If uploads stay disabled, no directory is created and no routes are
   registered.
+- Application logs default to a JSON file (`./data/logs/app.log`); put
+  `LOG_DIR` on the same volume or set `LOG_OUTPUT=stdout|both` for the
+  platform collector. Rotation (`LOG_ROTATION=true`) is opt-in.
+- Jobs are opt-in Redis workers (`JOBS_ENABLED=true` + `JOBS_REDIS_URL` or
+  `REDIS_URL`). Run dispatchers close to the API; workers drain on shutdown.
+  No scheduler/cron ships — delayed jobs cover future visibility only.
 - Never bake `.env` or keys into the image. Copy `.env.example` only as
   documentation.
 - The default email sender logs messages. Plug a real sender before enabling

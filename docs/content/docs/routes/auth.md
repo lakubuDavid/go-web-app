@@ -10,6 +10,7 @@ Registered by `auth.RegisterRoutes(api, auth.Deps{Service, Log})` under
 
 | Method | Path | Auth | Request body | Success | Notes |
 |---|---|---|---|---|---|
+| GET | `/auth/csrf` | public | none | `200 { csrfToken }` + readable `Set-Cookie` when no token in context | Only registered when `AUTH_CSRF=true`; token for cookie-session mutations |
 | POST | `/auth/sign-up` | public | `{ email, name?, password }` | `201 { user }` + `Set-Cookie` when cookie transport is enabled and auto-login runs | Sends a verification email (failure is logged, not fatal). `409` email taken; `422` invalid email / password policy |
 | POST | `/auth/sign-in` | public | `{ email, password }` | `200 { user }` + `Set-Cookie` when cookie transport enabled | `401` invalid credentials; `403` email not verified (only when `AUTH_REQUIRE_VERIFIED=true`); `429` account locked |
 | POST | `/auth/token` | public | `{ email, password }` | `200 { accessToken, refreshToken, expiresIn }` | Credentials check same as sign-in; no cookie set |
@@ -48,6 +49,24 @@ serialized. `metadata` is raw JSON for project-specific user fields.
   lifetime `AUTH_ACCESS_TTL` (default 15m); `expiresIn` is seconds.
 - `Set-Cookie` is emitted only when the cookie transport is enabled in
   `AUTH_TRANSPORTS`.
+
+## CSRF token
+
+Enabled by default (`AUTH_CSRF=true`); see
+[configuration]({{< relref "/docs/concepts/configuration.md#auth" >}}).
+
+- `GET /auth/csrf` returns `{ "csrfToken": "..." }`. With the global CSRF
+  middleware installed, safe requests already carry a readable `csrf`
+  cookie + context token; the route returns that token, or mints one and sets
+  the cookie when middleware is absent.
+- Unsafe cookie-session requests must echo the token in `X-CSRF-Token`;
+  mismatch or absence → `403` problem+json (`invalid csrf token`).
+- Bearer-token requests and anonymous requests bypass the check (guards still
+  return `401` where auth is required). Safe methods (`GET`/`HEAD`/`OPTIONS`)
+  always pass.
+- The CSRF cookie (`AUTH_CSRF_COOKIE_NAME`, default `csrf`) is not `HttpOnly`
+  so browser JS can read it; it shares `Secure`/`SameSite`/TTL with the
+  session cookie.
 
 ## Email links
 

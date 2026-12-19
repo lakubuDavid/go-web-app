@@ -19,6 +19,8 @@ ok  go.lakubudavid.me/go-web-app/internal/routes
 ok  go.lakubudavid.me/go-web-app/lib
 ok  go.lakubudavid.me/go-web-app/lib/auth
 ok  go.lakubudavid.me/go-web-app/lib/middlewares
+ok  go.lakubudavid.me/go-web-app/lib/jobs
+ok  go.lakubudavid.me/go-web-app/lib/logging
 ok  go.lakubudavid.me/go-web-app/lib/uploads
 ok  go.lakubudavid.me/go-web-app/scripts/commentcheck
 ok  go.lakubudavid.me/go-web-app/scripts/scaffold
@@ -27,13 +29,17 @@ ok  go.lakubudavid.me/go-web-app/scripts/scaffold
 What the template tests cover:
 
 - `internal/routes/car_test.go` — HTTP handlers through Huma with seeded/
-  in-memory data and fake services, including auth failures.
+  in-memory data and fake services, including auth failures, CSRF and
+  listing-ownership (`403`) cases.
 - `lib/uploads/uploads_test.go` — `ConfigFromEnv`, validation, save/open/
   delete on a temp dir, content-type sniffing, size/type errors, routes with
   and without auth, disabled routes.
 - `lib/auth/` — config parsing/validation, password hashing and verification,
   signer round-trips, service flows (sign-up/in, verification, reset),
-  middleware and routes.
+  middleware, routes and CSRF (`lib/auth/csrf_test.go`).
+- `lib/logging/` — `LOG_*` parsing/validation, file/rotation writers, levels.
+- `lib/jobs/` — config, enqueue/handler success, retries + dead-letter,
+  delayed jobs, workflows (success/failure/resume), disabled mode.
 - `lib/middlewares/` — logging, audit sinks, rate-limit strategies/keys,
   cache behavior and headers.
 - `scripts/` — the scaffold generator and comment checker.
@@ -91,7 +97,9 @@ files without `--force`. Full guide:
 
 | Idea | Where to change |
 |---|---|
-| Listings belong to an owner | New migration `owner_id` on `cars`; check `auth.RequirePrincipal(ctx)` in `CarService` or routes |
+| Sellers manage only their listings | Already enforced (`sellerId`, owner-or-admin `403`); extend with transfers or per-seller filters |
+| Background work (emails, thumbnails) | Enable `JOBS_ENABLED` + Redis; register handlers/workflows on `a.Jobs` |
+| Rotate or ship logs | `LOG_ROTATION=true`, or `LOG_OUTPUT=both` behind your log collector |
 | Serve uploads from S3/R2 | Implement `uploads.Store` (`Put`, `Open`, `Delete`) and select it in `uploads.New` |
 | Send real email | Implement `auth.Sender` and pass `auth.WithSender` ([how-to]({{< relref "/docs/how-to/plug-an-email-sender.md" >}})) |
 | Redis rate limit / cache | Implement `middlewares.Limiter` or `middlewares.CacheStore` |

@@ -42,16 +42,21 @@ Response: `{ "cars": [ Car, ... ] }` sorted newest first (`created_at DESC`).
 ## Car object
 
 `id` (UUIDv7), `make`, `model`, `year`, `price`, `mileage`, `description`,
-`imageUrl`, `createdAt`, `updatedAt`. Single responses wrap it:
+`imageUrl`, `sellerId`, `createdAt`, `updatedAt`. Single responses wrap it:
 `{ "car": Car }`.
 
 ## Errors
 
 - `401` problem+json for protected calls without valid credentials.
+- `403` `you do not own this listing` (`models.ErrCarForbidden`) when a
+  non-admin tries to update or delete another seller's listing.
 - `404` `car not found` when the ID does not exist.
 - `422` validation errors from Huma request decoding (for example
   `expected number >= 1900` for `year`).
 - `500` generic error for unexpected failures (logged server-side).
 
-Mutations are authenticated (`401`) but not ownership-checked: any signed-in
-user can update or delete any listing in the template app.
+Ownership: `POST` sets `sellerId` from the authenticated principal (`id`).
+`PUT` and `DELETE` reload the listing and allow only its owner or a user
+with the `admin` role; updates always rewrite the original `sellerId`, so
+ownership cannot be transferred through the payload. The SPA mirrors this
+with `canManage(car)` (owner or admin) for Edit/Delete visibility.

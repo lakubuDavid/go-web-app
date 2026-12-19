@@ -174,9 +174,11 @@ fragment endpoint is enough to start:
 
 Form posts follow Post/Redirect/Get: parse the form, call the service,
 redirect (`303`) on success, re-render with errors (`422`) on invalid input.
-Cookie-authenticated mutations also need CSRF protection beyond the
-`SameSite` cookie attribute — add a token middleware of your choice; the
-boilerplate does not ship one.
+The global `auth.CSRF` middleware already covers cookie-session mutations
+in this chain — but it checks the `X-CSRF-Token` **header**, so plain HTML
+forms must send it (for example via htmx `hx-headers`, reading the `csrf`
+cookie in a small script) or handle the token in the view handler. Bearer
+requests bypass the check. See [auth model]({{< relref "/docs/concepts/auth-model.md" >}}#csrf).
 
 ## templ + htmx in the same binary
 
@@ -286,7 +288,7 @@ Rules that apply to all of them:
 | Build step | None, or `templ generate` | Node build | None (Alpine) or Vite build |
 | Deploy | One Go binary | Go API + Node app (or one domain via proxy) | Go binary serves `dist/`, or static host |
 | Best for | Admin/internal pages, SEO with minimal JS | SEO/product pages in React/Vue/Svelte/Astro ecosystems | App-like UIs and existing JS teams |
-| Auth | Cookie via chi middleware; add CSRF for forms | Forward cookie/bearer server-side (BFF) | Same-origin cookie or bearer token |
+| Auth | Global `auth.CSRF` (header check) + chi guards | Forward cookie/bearer server-side (BFF) | Same-origin cookie + `X-CSRF-Token`, or bearer token |
 
 ## What to expect
 

@@ -61,11 +61,51 @@ func (s *CarService) CreateCar(ctx context.Context, in models.CreateCarParams) (
 }
 ```
 
-`ListCars`, `UpdateCar` and `DeleteCar` follow the same pattern. Notice:
+`ListCars` follows the same delegating pattern. `UpdateCar` and `DeleteCar`
+add an ownership check before writing — the actor comes from the route's
+authenticated principal, and admins may manage any listing:
+
+```go
+// UpdateCar updates a listing owned by actorID. Admins may edit any listing.
+func (s *CarService) UpdateCar(ctx context.Context, car models.Car, actorID string, admin bool) (models.Car, error) {
+    existing, err := models.GetCar(ctx, s.db, car.ID)
+    if err != nil {
+        return models.Car{}, fmt.Errorf("services: update car %s: %w", car.ID, err)
+    }
+    if !admin && existing.SellerID != actorID {
+        return models.Car{}, models.ErrCarForbidden
+    }
+    car.SellerID = existing.SellerID // ownership never changes via payload
+    updated, err := models.UpdateCar(ctx, s.db, car)
+    if err != nil {
+        return models.Car{}, fmt.Errorf("services: update car %s: %w", car.ID, err)
+    }
+    return updated, nil
+}
+
+// DeleteCar deletes a listing owned by actorID. Admins may delete any listing.
+func (s *CarService) DeleteCar(ctx context.Context, id models.CarID, actorID string, admin bool) error {
+    existing, err := models.GetCar(ctx, s.db, id)
+    if err != nil {
+        return fmt.Errorf("services: delete car %s: %w", id, err)
+    }
+    if !admin && existing.SellerID != actorID {
+        return models.ErrCarForbidden
+    }
+    if err := models.DeleteCar(ctx, s.db, id); err != nil {
+        return fmt.Errorf("services: delete car %s: %w", id, err)
+    }
+    return nil
+}
+```
+
+Notice:
 
 - Errors are wrapped with `%w`, so route handlers can still test
-  `errors.Is(err, models.ErrCarNotFound)`.
-- The model error (`ErrCarNotFound`) travels unchanged through the service.
+  `errors.Is(err, models.ErrCarNotFound)` and
+  `errors.Is(err, models.ErrCarForbidden)`.
+- The model errors (`ErrCarNotFound`, `ErrCarForbidden`) travel unchanged
+  through the service; routes map the first to `404` and the second to `403`.
 - The create log includes the new `car_id`; it appears in the server log as
   `msg="car created" car_id=...`.
 - No HTTP types (`http.Request`, `huma.Context`) appear here.

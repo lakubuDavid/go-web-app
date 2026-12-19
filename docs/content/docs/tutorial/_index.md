@@ -76,6 +76,8 @@ features:
 | [golang-jwt](https://github.com/golang-jwt/jwt) | HS256 / EdDSA access tokens | [jwt.io](https://jwt.io/introduction) |
 | [google/uuid](https://github.com/google/uuid) | UUIDv7 identifiers for listings, users, uploads | [package docs](https://pkg.go.dev/github.com/google/uuid) |
 | [godotenv](https://github.com/joho/godotenv) | Loads `.env.local` then `.env` | [package docs](https://pkg.go.dev/github.com/joho/godotenv) |
+| [go-redis](https://redis.io/docs/latest/develop/clients/go-redis/) | Opt-in Redis job queue and workflow state (`lib/jobs`) | [redis.io](https://redis.io/docs/latest/develop/clients/go-redis/) |
+| [lumberjack](https://github.com/natefinch/lumberjack) | Size-based log rotation behind `LOG_ROTATION=true` (`lib/logging`) | [GitHub](https://github.com/natefinch/lumberjack#readme) |
 | [Alpine.js](https://alpinejs.dev/) *(example frontend only)* | Example SPA interactivity without a build step (loaded from CDN). Not part of the boilerplate; React/Vue/SSR can replace it | [alpinejs.dev](https://alpinejs.dev/start-here) |
 | [Air](https://github.com/air-verse/air) | Live reload for `mise run dev` | [air docs](https://github.com/air-verse/air#readme) |
 | [mise](https://mise.jdx.dev/) | Pins Go/goose/Air/lefthook/gitleaks/usql and defines tasks | [mise tasks](https://mise.jdx.dev/tasks/) |
@@ -102,9 +104,9 @@ flowchart LR
   end
 
   subgraph server["Go server (cmd/api, chi + Huma)"]
-    MW["Global middleware chain<br/>RequestID → RequestLog → RateLimit → Audit → Recover → Cache"]
+    MW["Global middleware chain<br/>RequestID → RequestLog → RateLimit → Audit → CSRF → Recover → Cache"]
     ROUTES["Huma operations<br/>/api/cars · /api/uploads · /auth/*"]
-    SERVICES["Services<br/>CarService · uploads.Service · auth.Service"]
+    SERVICES["Services<br/>CarService · uploads.Service · auth.Service · jobs.Service (opt-in)"]
     MODELS["Models and SQL<br/>internal/models · lib/auth"]
     DB[("SQLite<br/>data/db/app.db")]
     FILES[("Uploads<br/>data/uploads")]
@@ -138,8 +140,11 @@ and database (cars here are sample domain code). Wiring lives only in
 | Migrations | goose, two families: `lib/auth` (embedded, `goose_auth_version`) and `internal/db/migrations` | Auth schema ships with the library without version collisions; append-only history | One migration folder is simpler but couples the app to auth releases |
 | Passwords | Argon2id PHC hashes; length-only policy (min 12, max 128) | Memory-hard hashing; length beats composition rules; long inputs SHA-256 normalized | bcrypt is simpler but weaker against GPU cracking |
 | Sessions and tokens | Opaque session cookie (hashed at rest) + short-lived JWT access token | Revocation is instant for browsers; native/CLI clients use stateless bearer tokens; refresh rotates the opaque token | JWT-only sessions cannot be revoked before expiry; cookie-only blocks API clients |
+| CSRF | Double-submit token (`csrf` cookie + `X-CSRF-Token`), on by default | Cookie mutations are forge-proof without slowing bearer/API clients (they bypass) | SameSite alone is weaker for cross-site setups; tokenless APIs must opt out |
+| App logging | `lib/logging` slog destination/rotation (`LOG_*`), separate from request-log middleware | One logger for cmd, requests and audit; file plus optional rotation/compression | Stdout-only logging loses history; rotation adds a dependency |
+| Background jobs | Opt-in Redis queue + persisted sequential workflows (`lib/jobs`) | At-least-once handlers, delayed jobs, retries/backoff, dead-letter, resumable steps | Needs Redis; no cron scheduler or non-Redis backend ships |
 | Uploads | Opt-in `lib/uploads` service with `Store` interface, local disk default | Feature stays off unless configured; content type is sniffed from bytes, never trusted from the client; storage can be swapped (S3/R2) | Storing base64 in the database bloats rows; unbounded uploads are a DoS risk |
-| Listings ownership | Any signed-in user can edit or delete any listing | Keeps the reference app small and focused on the HTTP/auth layers | Add an `owner_id` column and a service check for a real marketplace |
+| Listings ownership *(example)* | `sellerId` stamped from the principal; only owner or `admin` may update/delete (`403`) | Least-privilege writes with a tiny check in the service layer | Example-only rule: real apps may add transfers/teams on top |
 | Frontend | *Example choice:* Alpine.js from CDN, plain CSS, no build step | Zero toolchain; readable single-file state; fits the static server | Replace the example with React/Vue/Svelte SPAs (Vite + `lib.WithProxy` in dev, `dist/` via static server in prod) or SSR — see [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) |
 | Configuration | Defaults → `.env` → `.env.local` → process env → code options; validated at startup | Invalid values fail immediately, not on first request; no surprise config sources | Per-variable lookups scatter validation and precedence |
 

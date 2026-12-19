@@ -46,14 +46,16 @@ Behavior details:
   empty.
 - `SetupMiddlewares` validates rate limit, cache and audit config, replaces any
   previous auditor (closing it), and installs the chain in this order:
-  `RequestID`, `RequestLog`, `RateLimit`, `Audit`, `Recover`, `Cache`.
+  `RequestID`, `RequestLog`, `RateLimit`, `Audit`, `CSRF`, `Recover`, `Cache`.
+  `CSRF` is `auth.CSRF(cfg.Auth)` — a no-op when `AUTH_CSRF=false`.
 - `Close` joins auditor and database close errors.
 
 Required: yes. Config-backed: `lib.Config` sections (`Database`, `Auth`,
-`OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`) and functional options
+`OpenAPI`, `RateLimit`, `Cache`, `Logging`, `Audit`, `Uploads`, `Jobs`,
+`Logs`) and functional options
 `WithName`, `WithDatabase`, `WithAuth`, `WithOpenAPI`, `WithRateLimit`,
-`WithCache`, `WithLogging`, `WithAudit`. Env-backed through
-`ConfigFromEnv`.
+`WithCache`, `WithLogging`, `WithAudit`, `WithUploads`, `WithJobs`,
+`WithLogs`. Env-backed through `ConfigFromEnv`.
 
 ## `internal/app.App`
 
@@ -63,6 +65,7 @@ type App struct {
 
     CarService *services.CarService
     Uploads    *uploads.Service
+    Jobs       *jobs.Service
 
     cfg lib.Config
 }
@@ -70,8 +73,9 @@ type App struct {
 
 - `app.New(cfg)` embeds `lib.NewApp(cfg)` and stores the config; no I/O.
 - `InitServices()` requires logger and database, then constructs project
-  services (`CarService` and `uploads.New(a.cfg.Uploads, a.Log)`). The uploads
-  service is returned disabled when `UPLOADS_ENABLED` is off.
+  services (`CarService`, `uploads.New(a.cfg.Uploads, a.Log)` and
+  `jobs.New(a.cfg.Jobs, a.Log)`). The uploads and jobs services are returned
+  disabled when their features are off.
 - Templates and tests may assign fake services directly on this struct.
 
 ## Composition order
@@ -80,7 +84,9 @@ Wiring lives in `cmd/api/main.go`:
 
 1. `loadEnv()` — loads `.env.local` then `.env` (existing process env wins).
 2. `lib.ConfigFromEnv(opts...)` — overlays env, applies options, validates once.
-3. Build logger — text handler when `APP_ENV=development`, JSON otherwise.
+3. Build logger — `logging.New(cfg.Logs)` (default JSON to
+   `./data/logs/app.log`; see [application logging]({{< relref "/docs/components/lib/logging.md" >}})),
+   deferring its closer.
 4. `app.New(cfg)`, `a.SetLogger(log)`, `defer a.Close()`.
 5. `a.ConnectDatabase(ctx, cfg.Database)`.
 6. `a.InitAuth(cfg.Auth)`.
@@ -91,7 +97,10 @@ Wiring lives in `cmd/api/main.go`:
    `routes.RegisterCarRoutes(a)`.
 10. `lib.WithStaticServer(a.Router, opts)` (or `lib.WithProxy` for a frontend
     dev server).
-11. `a.Run()`.
+11. Start the jobs worker when enabled (`a.Jobs.Run(jobsCtx)` in a goroutine;
+    deferred cancel + drain + `a.Jobs.Close()` around `a.Run()`; see
+    [jobs & workflows]({{< relref "/docs/components/lib/jobs.md" >}})).
+12. `a.Run()`.
 
 See [concepts/architecture]({{< relref "/docs/concepts/architecture.md" >}}) for why wiring
 lives in `cmd` and

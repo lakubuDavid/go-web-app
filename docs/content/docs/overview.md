@@ -19,8 +19,10 @@ with your own code (React, Vue, SSR, or no UI). See
 | API / OpenAPI | `github.com/danielgtaylor/huma/v2` (Scalar UI at `/docs`) |
 | Database | `database/sql`; default driver `modernc.org/sqlite`, any driver can be blank-imported in `cmd` |
 | Migrations | `goose` (project migrations + embedded auth migrations, separate version tables) |
-| Auth | email/password, argon2id, opaque session cookie, JWT bearer tokens, email verification, password reset |
-| Middlewares | request IDs, structured request log, panic recovery, rate limit, audit, response cache |
+| Auth | email/password, argon2id, opaque session cookie, JWT bearer tokens, double-submit CSRF, email verification, password reset |
+| Logging | shared `slog` logger (`lib/logging`): level/format, file/stdout/both output, optional rotation; plus request-log and audit middleware |
+| Jobs | opt-in Redis queue + persisted sequential workflows (`lib/jobs`, go-redis): retries with backoff, delayed jobs, dead-letter list |
+| Middlewares | request IDs, panic recovery, CSRF, structured request log, audit events, rate limiting, response cache |
 | Uploads | opt-in image upload service (`lib/uploads`): multipart `POST /api/uploads`, streaming `GET /uploads/{name}`, local store, size/type limits |
 | Frontend | Boilerplate is API-first/OAS-first. Shipped **example**: `web/` Alpine.js SPA (no build step). React/Vue/SSR are documented integration options, not included code |
 | Tooling | `mise` tasks/tooling (Go, goose, Air, usql, lefthook, gitleaks), comment checker, scaffold generator |
@@ -35,14 +37,16 @@ cmd/api/main.go                    composition root: config, wiring, routes, sta
        ├─ internal/routes          huma/chi route registration
        └─ internal/db              schema, queries, seed, goose migrations
   └─ lib                           reusable plumbing (never imports internal)
-       ├─ lib/auth                 auth service, huma routes, guards, embedded migrations
-       ├─ lib/middlewares          logging, audit, rate limit, cache
+       ├─ lib/auth                 auth service, CSRF, huma routes, guards, embedded migrations
+       ├─ lib/middlewares          request logging, audit, rate limit, cache
+       ├─ lib/logging              shared slog destination + rotation (LOG_*)
+       ├─ lib/jobs                 opt-in Redis queue + workflows (JOBS_*)
        ├─ lib/models               Querier + SQL dialect rebinding
        ├─ lib/uploads              opt-in upload service, LocalStore, Huma routes
        ├─ lib/static.go            static/SPA server
        └─ lib/proxy.go             dev reverse proxy
 web/                               EXAMPLE Alpine SPA (replaceable; catalog, auth, photo upload)
-data/                              local DB and uploads (gitignored)
+data/                              local DB, uploads and logs (gitignored)
 scripts/                           scaffold and commentcheck developer tools
 ```
 
@@ -75,6 +79,7 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 | SSR views (Go template/templ, Next, Nuxt, SvelteKit, Astro) | Not included | no | no | Documented around a `RegisterViewRoutes` base pattern; no view code shipped |
 | File uploads (`lib/uploads`) | Opt-in | yes (`UPLOADS_ENABLED`, `UPLOADS_*`) | yes (`uploads.Config`, `WithUploads`) | Off by default; when enabled registers `POST /api/uploads` and `GET /uploads/{name}`, stores under `./data/uploads`, sniffs content type, 10 MiB limit |
 | Listing photos | Opt-in (via uploads) | uses `UPLOADS_*` | yes (`imageUrl` field) | `cars.image_url` column (`00002_car_images.sql`); SPA uploads and sets `imageUrl` |
+| Listing ownership (example) | Example only | no | yes (`sellerId` in code) | `cars.seller_id` (`00003_car_ownership.sql`); create stamps the principal, update/delete allow owner or `admin` (`403` otherwise) |
 
 ### Observability
 
@@ -82,7 +87,9 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 |---|---|---|---|---|
 | Request ID | Required | no | no | Always in chain; reuses/generates `X-Request-ID`, exposed on context and response |
 | Panic recovery | Required | no | no | Always in chain; logs stack, returns `500` problem+json |
-| Request logging | Opt-out | yes (`LOGGING_ENABLED`, `LOGGING_TRUST_PROXY`) | yes (`LoggingConfig`, `Skip` func) | Enabled; log format switches on `APP_ENV` (`development` = text, otherwise JSON) |
+| Request logging | Opt-out | yes (`LOGGING_ENABLED`, `LOGGING_TRUST_PROXY`) | yes (`LoggingConfig`, `Skip` func) | Enabled middleware; destination/format/level come from `lib/logging` (`LOG_*`) |
+| Application log destination | Required | yes (`LOG_LEVEL`, `LOG_FORMAT`, `LOG_OUTPUT`, `LOG_DIR`, `LOG_FILE`) | yes (`logging.Config`, `WithLogs`) | Default JSON to `./data/logs/app.log`; `stdout`/`both` for containers and local dev |
+| Log rotation | Opt-in | yes (`LOG_ROTATION`, `LOG_MAX_SIZE_MB`, `LOG_MAX_BACKUPS`, `LOG_MAX_AGE_DAYS`, `LOG_COMPRESS`) | yes (`logging.Config`) | Off by default; size-based rotation via lumberjack when enabled |
 | Audit logging | Opt-out | yes (`AUDIT_ENABLED`, `AUDIT_SINK`, `AUDIT_FILE`, `AUDIT_METHODS`, `AUDIT_TRUST_PROXY`) | yes (`AuditConfig`, `WithAuditSink`) | Enabled; sink `log` by default; `file` writes JSON lines with 0600 |
 | Audit file sink | Opt-in | yes (`AUDIT_SINK=file`, `AUDIT_FILE`) | yes (`Sink`, `File`) | Off unless `AUDIT_SINK=file` |
 | Request logging sample/audit skip | Opt-in | no | yes (`Skip` func fields) | Not set in template |
@@ -97,6 +104,14 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 | OpenAPI spec + Scalar UI | Opt-out | yes (`OPENAPI_ENABLED`) | yes (`OpenAPIConfig`, `WithOpenAPI`) | Enabled; `/docs`, `/openapi*`, `/schemas/*`; `cmd/api` also enables it explicitly |
 | Protected OpenAPI routes | Opt-in | yes (`OPENAPI_PROTECTED`) | yes (`Protected`, `WithOpenAPI`) | Off; requires cookie or bearer auth on docs/spec routes only |
 
+### Background jobs
+
+| Feature | State | Env-backed | Config-backed | Default / notes |
+|---|---|---|---|---|
+| Redis job queue | Opt-in | yes (`JOBS_ENABLED`, `JOBS_REDIS_URL`/`REDIS_URL`, `JOBS_QUEUE`) | yes (`jobs.Config`, `WithJobs`) | Off by default; when enabled `cmd/api` runs workers around `a.Run()` (drained on shutdown) |
+| Retries, delay, dead-letter | Opt-in (tunable) | yes (`JOBS_MAX_RETRIES`, `JOBS_BACKOFF`, `JOBS_MAX_BACKOFF`, `JOBS_VISIBILITY_TIMEOUT`, `JOBS_POLL_INTERVAL`) | yes (`jobs.Config`, `WithDelay`, `WithMaxRetries`) | At-least-once; exponential backoff, visibility leases, dead list with `last_error` |
+| Sequential workflows | Opt-in | yes (`JOBS_WORKFLOW_TTL`) | yes (`RegisterWorkflow`, `StartWorkflow`) | Persisted JSON state in Redis; retries resume at the failed step; steps must be idempotent |
+
 ### Auth
 
 | Feature | State | Env-backed | Config-backed | Default / notes |
@@ -105,6 +120,7 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 | JWT signing | Required when auth is on | yes (`AUTH_JWT_ALG`, `AUTH_SECRET`, `AUTH_JWT_KEY_FILE`, `AUTH_AUDIENCE`, `AUTH_ACCESS_TTL`) | yes (`JWTAlgorithm`, `Secret`, `JWTKeyFile`, `WithSigner`) | `hs256` with secret ≥ 32 bytes; `eddsa` is opt-in via algorithm + key file |
 | Session cookie transport | Opt-out | yes (`AUTH_COOKIE_NAME`, `AUTH_COOKIE_SECURE`, `AUTH_COOKIE_SAMESITE`) | yes (`CookieName`, `CookieSecure`, `CookieSameSite`) | Enabled by default via `AUTH_TRANSPORTS=cookie,bearer` |
 | Bearer token transport | Opt-out | yes (`AUTH_TRANSPORTS`) | yes (`Transports`) | Enabled by default; also gates accepting `Authorization: Bearer` |
+| CSRF protection | Opt-out | yes (`AUTH_CSRF`, `AUTH_CSRF_COOKIE_NAME`) | yes (`CSRFEnabled`, `CSRFCookieName`, `auth.CSRF`) | On by default; double-submit `X-CSRF-Token` on cookie-session mutations, `GET /auth/csrf` issues the token; bearer requests bypass |
 | Email/password sign-up and sign-in | Required in template | yes (policy vars) | yes | Argon2id PHC hashes; `POST /auth/sign-up`, `/auth/sign-in` |
 | Password policy | Required (tunable) | yes (`AUTH_PASSWORD_MIN`, `AUTH_PASSWORD_MAX`, `AUTH_ARGON2_*`) | yes (`PasswordMin`, `PasswordMax`, `Argon2`) | Min 12, max 128 bytes, no composition rules |
 | Account lockout | Opt-out | yes (`AUTH_LOCK_AFTER`, `AUTH_LOCK_FOR`) | yes (`LockAfter`, `LockFor`) | On by default: 5 failures → 15m lock; `AUTH_LOCK_AFTER=0` disables |
@@ -115,7 +131,7 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 | Default role for new users | Required (tunable) | yes (`AUTH_DEFAULT_ROLE`) | yes (`DefaultRole`) | `user` |
 | Role guards (`RequireRole`, `HumaRequireRole`) | Opt-in (library) | no | yes (applied in code) | Shipped but not applied to any template route |
 | Custom email sender | Opt-in | no | yes (`auth.WithSender` to `auth.New`) | Default `LogSender` writes emails to the log; see how-to [plug an email sender]({{< relref "/docs/how-to/plug-an-email-sender.md" >}}) |
-| Session cleanup job | Not included | no | no | `Service.PurgeExpiredSessions` exists; no scheduler wired |
+| Session cleanup job | Not included | no | no | `Service.PurgeExpiredSessions` exists; no scheduler wired (register a `lib/jobs` handler when jobs are enabled) |
 
 ### Tooling
 
@@ -140,16 +156,15 @@ These are deliberately absent or only provided as interfaces:
 | Redis or shared rate limiter / cache | Not implemented; `middlewares.Limiter` and `middlewares.CacheStore` interfaces with in-memory defaults |
 | Database or remote audit sink | Not implemented; `middlewares.AuditSink` interface with log and JSONL sinks |
 | HTTPS / TLS termination | Not included; deploy behind a platform or reverse proxy and set `AUTH_COOKIE_SECURE=true` |
-| CSRF tokens | Not included; relies on `SameSite` cookie attribute |
 | Admin UI / user management endpoints | Not included; guards and model helpers exist |
-| Session purge scheduler | Not included; call `PurgeExpiredSessions` from your own job |
+| Session purge scheduler | Not included; call `PurgeExpiredSessions` from your own job (or a `lib/jobs` handler) |
 | Automatic migrations at startup | Not included; run goose as a separate step/task |
 | Frontend bundler / build pipeline | Not included; the shipped Alpine example is plain files + CDN. React/Vue/Svelte builds are your project code |
 | React, Vue, Svelte, Next, Nuxt, SvelteKit or Astro apps | Not included; see [frontend examples]({{< relref "/docs/components/frontend/examples.md" >}}) |
 | Go `html/template` / templ view routes | Not included; use the documented `RegisterViewRoutes` pattern in project code |
 | User profile tables | Not included; extend via `users.metadata` JSON or a project-owned table |
-| Listing ownership enforcement | Not included; any signed-in user can update or delete any listing |
 | Object storage for uploads (S3/R2/GCS) | Not included; `uploads.Store` interface ships with `LocalStore` only |
+| Non-Redis job backends / scheduled (cron) jobs | Not included; `lib/jobs` is Redis-only with delayed visibility, no cron scheduler |
 | Upload deletion endpoint | Not included; `uploads.Service.Delete` exists in the service layer |
 
 ## Reading order

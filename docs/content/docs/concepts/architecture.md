@@ -33,15 +33,16 @@ Order is fixed because each step depends on the previous:
 ```text
 load .env.local, .env
   → lib.ConfigFromEnv(options...)
-  → logger (text in development, JSON otherwise)
+  → logging.New(cfg.Logs)     default JSON file ./data/logs/app.log
   → app.New(cfg)              internal/app embeds lib.NewApp(cfg)
   → SetLogger
   → ConnectDatabase
   → InitAuth                  builds auth.Service
-  → InitServices              builds project services
-  → SetupMiddlewares          installs RequestID→…→Cache chain
+  → InitServices              builds project services (incl. jobs/uploads when configured)
+  → SetupMiddlewares          installs RequestID→…→CSRF→…→Cache chain
   → RegisterRoutes            auth.RegisterRoutes, uploads.RegisterRoutes, routes.RegisterCarRoutes
   → WithStaticServer (or WithProxy)
+  → Jobs.Run (when enabled)   worker goroutine, drained on shutdown
   → Run
 ```
 
@@ -51,7 +52,8 @@ after routes exist. `SetupMiddlewares` swaps the composed chain into the
 dispatcher atomically, so it can run later. Calling `Router.Use` manually is
 only safe before routes are registered.
 
-`defer a.Close()` releases the audit sink and database pool.
+`defer a.Close()` releases the audit sink and database pool; the template also
+defers the log closer and the jobs worker shutdown (cancel → drain → close).
 
 ## Entities
 
@@ -71,3 +73,5 @@ only safe before routes are registered.
   rebinding.
 - `lib/uploads`: `Store` interface (shipped `LocalStore`); register as a route
   module with `uploads.RegisterRoutes` when `UPLOADS_ENABLED=true`.
+- `lib/jobs`: `Handler`/`WorkflowStep` functions registered on the service;
+  Redis is the only shipped backend (go-redis), disabled by default.
