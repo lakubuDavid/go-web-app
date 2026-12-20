@@ -144,7 +144,7 @@ func (a *App) InitServices() error {
 - Free functions, entity-prefixed, taking `ctx` and a narrow querier interface
 - Models do not know about `huma` or `chi`: only their dependencies, domain arguments and domain results
 - By default every regular model carries an `ID` (UUIDv7 `<Entity>ID`), `CreatedAt` and `UpdatedAt` (the modified-at timestamp); timestamps are UTC and owned by model functions (`CreatedAt` set on insert, `UpdatedAt` on insert and update), never trusted from callers. Postgres/SQLite queries use `created_at`, `updated_at`; tables whose rows are pure joins or append-only logs may omit `updated_at`
-- The scaffold generator includes `ID`, `CreatedAt` and `UpdatedAt` automatically and rejects them in `--fields`
+- The configure tool includes `ID`, `CreatedAt` and `UpdatedAt` automatically and rejects them in `--fields`
 ```go
 // internal/models/car.go
 package models
@@ -192,6 +192,23 @@ func DeleteCar(ctx context.Context, q Querier, id CarID) error { ... }
 - Let's say we have a `CarService.StartCar` method, it should go in `internal/services/car.go`
 - Services do not know about `huma` or `chi`: only their dependencies, domain arguments and domain results
 - Transport types (huma input/output structs, chi handlers) live in `internal/routes`; route handlers adapt them to/from service calls
+- A service may depend on another service only through a narrow interface defined at the consumer, constructor-injected by `internal/app.InitServices` (leaf services first); never construct another service inside a service, reach into `*app.App`, or keep a dependency cycle
+- Keep the dependency graph acyclic; if two services need each other, extract shared logic into a model/helper or add an orchestrator/application service that coordinates the leaf services
+- Use another service only for its domain rules or side effects; plain data access goes through `models` directly
+- Cross-service writes that must be atomic take an explicit transaction/`models.Querier` boundary; do not rely on another service's unexported `*sql.DB`
+- For async work depend on a narrow producer interface (for example `Enqueue(ctx, name, payload, opts...)` or `StartWorkflow(ctx, name, input)`) satisfied by `lib/jobs.Service`
+- Route handlers call one service (or orchestrator), not a chain of services; cross-service orchestration belongs in a service
+```go
+type Pricing interface {
+  Quote(ctx context.Context, car models.Car) (int64, error)
+}
+
+type CarService struct {
+  db      *sql.DB
+  log     *slog.Logger
+  pricing Pricing // wired by internal/app.InitServices
+}
+```
 ```go
 // internal/services/car.go
 package services
@@ -357,19 +374,24 @@ app.Router.With(
 - Run:
 ```sh
 cp .env.example .env.local
+mise install
+mise run prepare-tools   # builds ./tmp/bin/{commentcheck,configure}
+mise run hooks           # optional: lefthook hooks
 mise run db:up
 mise run db:seed
-mise run dev        # Air live reload, or run `go run ./cmd/api`
+mise run dev             # Air live reload, or run `go run ./cmd/api`
 ```
-- Scaffolding commands add new resources to the existing project (see below)
+- Containers: `Dockerfile`, `docker-entrypoint.sh` and `docker-compose.yml` provide a multi-stage Go/Alpine image with goose + SQLite, persistent `/app/data` volume, entrypoint migrations, optional seed (`SEED_ON_START`) and a healthcheck; override `AUTH_SECRET`/`AUTH_COOKIE_SECURE` for production
+- Configure commands add new resources to the existing project (see below)
 
-### Scaffolding
-- `go run ./scripts/scaffold car --fields name:string,price:int --dir .` adds a resource to an existing project (it does not create a new project)
+### Configure
+- `mise run prepare-tools` builds developer tools into `./tmp/bin` (`commentcheck`, `configure`); `mise run configure car --fields name:string,price:int` builds and runs the resource generator
+- `./tmp/bin/configure car ...` / `go run ./scripts/configure car ...` adds a resource to an existing project (it does not create a new project)
 - Generates `internal/models/car.go` (CRUD free functions over `libmodels.Querier` with UUIDv7 IDs, timestamps and `?` placeholders), `internal/services/car.go` (`CarService` with `*sql.DB` and `*slog.Logger`) and `internal/routes/car.go` (huma CRUD routes at `/cars` with response wrappers and error mapping)
 - Entity accepts snake, camel or Pascal case; pluralization is deliberately simple (`y` -> `ies`, `s/x/z/ch/sh` -> `es`, otherwise `s`); table/columns are snake, URL paths and tags are plural kebab, operation IDs are verb-kebab
 - `--fields` is comma-separated `name:type` (`string`, `int`, `int64`, `float64`, `bool`, `time`); defaults to `name:string`; `id`, `createdAt` and `updatedAt` exist already and are rejected as fields
 - Requires `go.mod` and `lib/models/querier.go`; refuses to overwrite existing files unless `--force`; prints the service wiring, route registration and `mise run db:create create_<table>` next steps
 - Generated service passes `s.db` directly; wrap with `libmodels.WithDialect` if the project targets postgres and needs `$n` placeholder rebinding
-- Templates live in `scripts/scaffold/templates/*.tmpl` and are embedded with `//go:embed`; edit the template files, not string literals in `main.go`
-- `mise run scaffold <entity>` wraps the command for the current project
+- Templates live in `scripts/configure/templates/*.tmpl` and are embedded with `//go:embed`; edit the template files, not string literals in `main.go`
+- `mise run configure <entity>` depends on `prepare-tools` and wraps `./tmp/bin/configure` for the current project
 

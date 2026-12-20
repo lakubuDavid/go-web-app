@@ -6,7 +6,7 @@ toc: false
 A Go web application boilerplate built around `chi` and `huma` (OpenAPI), with
 `mise`-managed tooling, `goose` migrations, session and JWT authentication,
 reusable middlewares, and a no-build Alpine.js SPA. It ships with a runnable
-car marketplace demo that doubles as a reference for the scaffolding scripts.
+car marketplace demo that doubles as a reference for the configure and project-scaffolding tooling.
 
 {{< cards >}}
   {{< card link="docs/tutorial/" title="Tutorial" subtitle="Step-by-step build of the car marketplace with code, outputs and diagrams" icon="academic-cap" >}}

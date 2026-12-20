@@ -1,5 +1,5 @@
 ---
-title: Scaffold
+title: Configure
 weight: 1
 ---
 
@@ -11,9 +11,12 @@ existing project. It does not create a new project — for that, use
 ## Usage
 
 ```sh
-mise run scaffold blogPost --fields title:string,published:bool
-# or directly
-go run ./scripts/scaffold blogPost --fields title:string,published:bool --dir .
+mise run configure blogPost --fields title:string,published:bool
+# builds ./tmp/bin/configure via prepare-tools, then runs it
+# or directly (after `mise run prepare-tools`)
+./tmp/bin/configure blogPost --fields title:string,published:bool --dir .
+# from source
+go run ./scripts/configure blogPost --fields title:string,published:bool --dir .
 ```
 
 | Flag | Meaning |
@@ -63,7 +66,9 @@ Generated services pass `s.db` directly. Wrap with
 `libmodels.WithDialect(s.db, libmodels.DialectDollar)` if the project uses
 Postgres and queries need `$n` placeholder rebinding.
 
-Templates live in `scripts/scaffold/templates/*.tmpl` and are embedded with
-`//go:embed`; edit the templates, not string literals in `main.go`.
+Templates live in `scripts/configure/templates/*.tmpl` and are embedded with
+`//go:embed`; edit the templates, not string literals in `main.go`. The built
+binary is ignored at `./tmp/bin/configure`; rebuild it with
+`mise run prepare-tools` after changing the source.
 
 Status: opt-in CLI tool, no env variables, flags only.

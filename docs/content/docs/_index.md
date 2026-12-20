@@ -62,6 +62,6 @@ or is set in code through a `With*` option. Most features are both; a few
   [concepts/configuration]({{< relref "/docs/concepts/configuration.md" >}}) and the feature matrix.
 - New `lib` package or helper → add a page under `components/lib/` and link it
   from `content/docs/components/_index.md`.
-- Project scaffolder flags / `--bare` behavior changed → update
+- Project scaffolder / configure tool flags or `--bare` behavior changed → update
   [create a project]({{< relref "/docs/components/tooling/create-project.md" >}})
   and the feature matrix in [overview]({{< relref "/docs/overview.md" >}}).

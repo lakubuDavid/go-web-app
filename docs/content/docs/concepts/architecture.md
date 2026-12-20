@@ -22,6 +22,13 @@ Rules that follow from the boundary:
 - No `context.Context` field on `App`; `ctx` is passed to constructors and
   calls that need it.
 - Services are stored as pointers.
+- Service-to-service dependencies use constructor-injected narrow interfaces
+  defined by the consumer; wiring happens in `InitServices` (leaf services
+  first) and the graph stays acyclic. Orchestrator services coordinate
+  multi-service operations; routes call one service/orchestrator.
+- Cross-service atomic writes use an explicit `models.Querier`/transaction
+  boundary, and async work depends on a narrow producer interface (for
+  example `Enqueue`/`StartWorkflow`) rather than `*jobs.Service` directly.
 
 ## Composition root (`cmd/api/main.go`)
 

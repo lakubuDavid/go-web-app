@@ -3,17 +3,17 @@ title: Add a resource
 weight: 2
 ---
 
-Uses the scaffold generator; see
-[components/tooling/scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}) for flag
-details.
+Uses the configure tool; see
+[components/tooling/configure]({{< relref "/docs/components/tooling/configure.md" >}}) for flag
+details. Build it with `mise run prepare-tools` (the `mise run configure` task does this automatically).
 
 ## 1. Generate
 
 ```sh
-mise run scaffold blogPost --fields title:string,published:bool
+mise run configure blogPost --fields title:string,published:bool
 ```
 
-(Equivalent to `go run ./scripts/scaffold blogPost --fields title:string,published:bool --dir .`.)
+(Equivalent to `./tmp/bin/configure blogPost --fields title:string,published:bool --dir .` or `go run ./scripts/configure ...`.)
 
 Created files:
 

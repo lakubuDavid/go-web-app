@@ -25,7 +25,7 @@ with your own code (React, Vue, SSR, or no UI). See
 | Middlewares | request IDs, panic recovery, CSRF, structured request log, audit events, rate limiting, response cache |
 | Uploads | opt-in image upload service (`lib/uploads`): multipart `POST /api/uploads`, streaming `GET /uploads/{name}`, local store, size/type limits |
 | Frontend | Boilerplate is API-first/OAS-first. Shipped **example**: `web/` Alpine.js SPA (no build step). React/Vue/SSR are documented integration options, not included code |
-| Tooling | `mise` tasks/tooling (Go, goose, Air, usql, lefthook, gitleaks), comment checker, scaffold generator, `npx` project scaffolder (`npm/`) |
+| Tooling | `mise` tasks/tooling (Go, goose, Air, usql, lefthook, gitleaks), comment checker, configure tool, `npx` project scaffolder (`npm/`) |
 
 ## Architecture at a glance
 
@@ -47,7 +47,7 @@ cmd/api/main.go                    composition root: config, wiring, routes, sta
        └─ lib/proxy.go             dev reverse proxy
 web/                               EXAMPLE Alpine SPA (replaceable; catalog, auth, photo upload)
 data/                              local DB, uploads and logs (gitignored)
-scripts/                           scaffold and commentcheck developer tools
+scripts/                           configure and commentcheck developer tools
 npm/                               create-go-web-app npx project scaffolder (removed from generated projects)
 ```
 
@@ -139,12 +139,13 @@ feature. See the [status legend]({{< relref "/docs/_index.md#status-legend" >}})
 | Feature | State | Env-backed | Config-backed | Default / notes |
 |---|---|---|---|---|
 | Project scaffolder (`npm/`, `@lakubudavid/create-go-web-app`) | Opt-in | no | CLI flags | `npx @lakubudavid/create-go-web-app <name> [--bare] [--module <path>]`; git-clone based, rewrites module, fresh repo + initial commit. See [Create a project]({{< relref "/docs/components/tooling/create-project.md" >}}) |
-| Scaffold generator (`scripts/scaffold`) | Opt-in | no | CLI flags | `mise run scaffold <entity> --fields ...`; adds resources inside an existing project |
+| Configure tool (`scripts/configure`) | Opt-in | no | CLI flags | `mise run configure <entity> --fields ...` (builds `./tmp/bin/configure` first); adds resources inside an existing project |
 | Comment checker (`scripts/commentcheck`) | Opt-in | yes (`COMMENTCHECK_*`) | yes (`commentcheck.toml`) | Run manually or through hooks |
-| lefthook git hooks | Opt-in | no | yes (`lefthook.yml`) | Install with `mise run hooks` |
+| lefthook git hooks | Opt-in | no | yes (`lefthook.yml`) | Build tools and install with `mise run hooks` |
 | gitleaks secret scan | Opt-in | no | yes (`.gitleaks.toml`) | Part of the pre-commit hook or run manually |
-| mise tools and tasks | Opt-in (dev tooling) | yes (loads `.env`, `.env.local`) | yes (`mise.toml`, `.air.toml`) | Go, goose, Air (`mise run dev`), lefthook, gitleaks, usql |
+| mise tools and tasks | Opt-in (dev tooling) | yes (loads `.env`, `.env.local`) | yes (`mise.toml`, `.air.toml`) | Go, goose, Air (`mise run dev`), lefthook, gitleaks, usql; `mise run prepare-tools` builds `./tmp/bin/commentcheck` and `./tmp/bin/configure` |
 | Docs site (Hugo + Hextra) | Required for docs | no | yes (`docs/hugo.yaml`, `docs/go.mod`) | Built from `docs/` and deployed to GitHub Pages by `.github/workflows/docs.yaml` |
+| Container image + compose (`Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`) | Opt-in | yes (`RUN_MIGRATIONS`, `SEED_ON_START`, `LOG_OUTPUT`, etc.) | no | Multi-stage Go/Alpine image with goose + SQLite, persistent `app-data` volume, entrypoint migrations/optional seed, healthcheck; see [Deploy]({{< relref "/docs/how-to/deploy.md" >}}) |
 
 ## Not included
 

@@ -4,9 +4,9 @@ weight: 8
 ---
 
 **Goal:** verify the whole project with Go's test tooling, generate the next
-resource with the scaffold script, and know where to go before deploying.
+resource with the configure tool, and know where to go before deploying.
 
-In this final step you'll prove everything still works: run the full test suite, generate a brand-new resource with the scaffold script, and see exactly which pieces you'd touch first in a real project. If every earlier checkpoint passed, this step should feel anticlimactic — that's the point.
+In this final step you'll prove everything still works: run the full test suite, generate a brand-new resource with the configure tool, and see exactly which pieces you'd touch first in a real project. If every earlier checkpoint passed, this step should feel anticlimactic — that's the point.
 
 By the end of this step, you will have:
 
@@ -31,7 +31,7 @@ ok  go.lakubudavid.me/go-web-app/lib/jobs
 ok  go.lakubudavid.me/go-web-app/lib/logging
 ok  go.lakubudavid.me/go-web-app/lib/uploads
 ok  go.lakubudavid.me/go-web-app/scripts/commentcheck
-ok  go.lakubudavid.me/go-web-app/scripts/scaffold
+ok  go.lakubudavid.me/go-web-app/scripts/configure
 ```
 
 What the template tests cover:
@@ -50,7 +50,7 @@ What the template tests cover:
   delayed jobs, workflows (success/failure/resume), disabled mode.
 - `lib/middlewares/` — logging, audit sinks, rate-limit strategies/keys,
   cache behavior and headers.
-- `scripts/` — the scaffold generator and comment checker.
+- `scripts/` — the configure generator and comment checker.
 
 Also run the checks the git hooks run on push:
 
@@ -59,17 +59,17 @@ go vet ./...
 go build ./...
 ```
 
-Pre-commit hooks are optional: `mise run hooks` installs
-[lefthook](https://lefthook.dev/), which runs `gitleaks`, `commentcheck` on
-staged files and a `gofmt` check.
+Pre-commit hooks are optional: `mise run hooks` builds the local tools
+and installs [lefthook](https://lefthook.dev/), which runs `gitleaks`,
+`./tmp/bin/commentcheck` on staged files and a `gofmt` check.
 
-## Add the next resource with the scaffold
+## Add the next resource with configure
 
-The script behind `mise run scaffold` generates the three project files for a
+The configure tool behind `mise run configure` generates the three project files for a
 new entity, following the same layering as cars.
 
 ```sh
-mise run scaffold blogPost --fields title:string,published:bool
+mise run configure blogPost --fields title:string,published:bool
 ```
 
 Generated:
@@ -140,7 +140,7 @@ flowchart TB
   D --> E[Step 5 · auth accounts + guards]
   E --> F[Step 6 · uploads API + /uploads]
   F --> G[Step 7 · Example Alpine SPA]
-  G --> H[Step 8 · tests + scaffold]
+  G --> H[Step 8 · tests + configure]
 ```
 
 | You now know | Reference |
@@ -157,5 +157,5 @@ Back to the [tutorial overview]({{< relref "/docs/tutorial/_index.md" >}}) or ex
 ## Checkpoint
 
 - [ ] `go test ./...`, `go vet ./...`, `go build ./...` all pass.
-- [ ] The scaffolded `blogPost` files exist and compile after wiring.
+- [ ] The generated `blogPost` files exist and compile after wiring.
 - [ ] You can name the first three changes you'd make for a real product.

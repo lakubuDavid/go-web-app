@@ -1,4 +1,4 @@
-// Command scaffold adds a resource to an existing project: a model in
+// Command configure adds a resource to an existing project: a model in
 // internal/models, a service in internal/services and huma CRUD routes in
 // internal/routes, following RULES.md.
 package main
@@ -54,7 +54,7 @@ type entity struct {
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "scaffold:", err)
+		fmt.Fprintln(os.Stderr, "configure:", err)
 		os.Exit(1)
 	}
 }
@@ -65,7 +65,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	if opts.name == "" {
-		return errors.New("usage: scaffold <entity> [--fields name:string,price:int] [--dir .] [--force]")
+		return errors.New("usage: configure <entity> [--fields name:string,price:int] [--dir .] [--force]")
 	}
 
 	root, err := filepath.Abs(opts.root)
@@ -131,7 +131,7 @@ func parseArgs(args []string) (options, error) {
 		arg := args[i]
 		switch {
 		case arg == "-h" || arg == "--help":
-			return options{}, errors.New("usage: scaffold <entity> [--fields name:string,price:int] [--dir .] [--force]")
+			return options{}, errors.New("usage: configure <entity> [--fields name:string,price:int] [--dir .] [--force]")
 		case arg == "--force" || arg == "-force":
 			opts.force = true
 		case arg == "--dir" || arg == "-dir":

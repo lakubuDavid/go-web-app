@@ -3,8 +3,9 @@ title: Deploy
 weight: 6
 ---
 
-There is no Dockerfile in the repo yet; this is the recommended shape for a
-container platform or VM.
+The repo ships `Dockerfile`, `docker-entrypoint.sh` and `docker-compose.yml`
+for the template app. The image serves the Go API and `web/` SPA, runs goose
+migrations at startup, and persists SQLite, uploads and logs in `/app/data`.
 
 ## 1. Production environment
 
@@ -55,46 +56,66 @@ Notes:
 - Jobs are opt-in Redis workers (`JOBS_ENABLED=true` + `JOBS_REDIS_URL` or
   `REDIS_URL`). Run dispatchers close to the API; workers drain on shutdown.
   No scheduler/cron ships — delayed jobs cover future visibility only.
-- Never bake `.env` or keys into the image. Copy `.env.example` only as
-  documentation.
+- Never bake `.env` or keys into the image. Compose defaults use a dev
+  `AUTH_SECRET`; always override it in production.
 - The default email sender logs messages. Plug a real sender before enabling
   verification or reset in production (see
   [plug-an-email-sender]({{< relref "/docs/how-to/plug-an-email-sender.md" >}})).
 
-## 2. Image
+## 2. Docker
 
-Suggested multi-stage Dockerfile:
-
-```dockerfile
-FROM golang:1.27 AS build
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api
-
-FROM gcr.io/distroless/static-debian12
-WORKDIR /app
-COPY --from=build /out/api /app/api
-COPY web /app/web
-EXPOSE 8000
-USER nonroot:nonroot
-ENTRYPOINT ["/app/api"]
+```sh
+docker compose up --build       # or: docker-compose up --build
 ```
 
+Open <http://localhost:8080/>. The compose file builds the app image, mounts
+the named `app-data` volume at `/app/data`, exposes port `8080` (override with
+`SERVICE_PORT`), and runs:
+
+- `docker-entrypoint.sh` — creates `./data/{db,uploads,logs}`, applies
+  `lib/auth/migrations` (`goose_auth_version`) and `internal/db/migrations`
+  with goose, optionally runs `internal/db/seed.sql` with `sqlite3`, then
+  `exec`s `./api --host ... --port ...`.
+- `Dockerfile` — multi-stage `golang:1.27-alpine` build (`CGO_ENABLED=0`,
+  static binary) plus a small Alpine runtime with `ca-certificates`, `tzdata`,
+  `sqlite` and the goose CLI. The runtime runs as the non-root `app` user.
+- A healthcheck against `GET /api/cars`.
+
+Compose environment knobs: `AUTH_SECRET`, `AUTH_BASE_URL`, `AUTH_COOKIE_SECURE`,
+`UPLOADS_ENABLED`, `CACHE_ENABLED`, `LOG_OUTPUT`, `RUN_MIGRATIONS` and
+`SEED_ON_START`. Defaults are development-friendly (SQLite, seeded on start,
+`AUTH_COOKIE_SECURE=false`); override them for production. The container does
+not include Redis; enable `JOBS_ENABLED` and point `JOBS_REDIS_URL` at a Redis
+service if you use jobs.
+
+Without compose:
+
+```sh
+docker build -t go-web-app .
+docker run --rm -p 8080:8080 \
+  -e AUTH_SECRET="$(openssl rand -base64 48)" \
+  -e AUTH_COOKIE_SECURE=false \
+  -v go-web-app-data:/app/data \
+  go-web-app
+```
+
+Notes:
+
+- The image expects `web/` and the migrations inside `/app`; `Dockerfile`
+  copies them along with `/app/api` and `goose`.
 - `modernc.org/sqlite` is pure Go, so `CGO_ENABLED=0` works.
-- The binary expects `web/` relative to the working directory (`./web`).
-- Migrations are not run at startup. Run `goose` against the production
-  database as a separate release step (`mise run db:up` with production
-  `GOOSE_DRIVER`/`GOOSE_DBSTRING`, or the goose CLI in CI), before switching
-  traffic to the new version.
+- Migrations in the image run via `docker-entrypoint.sh` (`RUN_MIGRATIONS=true`
+  by default); set `RUN_MIGRATIONS=false` and run `goose` as a separate release
+  step if you prefer. The app binary itself does not migrate on startup.
+- `SEED_ON_START=true` only applies to SQLite and runs the idempotent seed;
+  set it to `false` for production databases.
 
 ## 3. Health checks
 
-There is no dedicated `/health` endpoint in the template. Use a route that
-reflects readiness (for example `GET /api/cars` for the API or `GET /docs` when
-unprotected), or add a small chi handler returning 200 that does not query the
-database.
+The compose/Dockerfile healthcheck uses `GET /api/cars` (public listings).
+There is no dedicated `/health` endpoint in the template; add a small chi
+handler returning 200 that does not query the database if your platform
+needs a separate liveness probe.
 
 ## 4. Domains (Koyeb example)
 

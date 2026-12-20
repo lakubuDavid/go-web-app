@@ -8,8 +8,8 @@ rewrite the Go module path, and start a fresh repository with an initial
 commit. It is the Node package in `npm/`
 (`@lakubudavid/create-go-web-app`, built on `citty` + `consola`). For adding
 resources inside an existing project, use
-[Scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}) instead —
-the two generators are independent.
+[Configure]({{< relref "/docs/components/tooling/configure.md" >}}) instead —
+the two tools are independent.
 
 ## Usage
 
@@ -21,12 +21,16 @@ npm create @lakubudavid/go-web-app my-app
 node npm/bin/create-go-web-app.mjs my-app --repo .
 ```
 
-Then, in the new directory:
+On an interactive terminal the command then offers to install mise if it is missing (official installer), run `mise trust && mise install`, `mise run prepare-tools`, `mise run hooks`, `mise run db:up` and optionally seed demo data. With `--yes` or a non-TTY, setup is skipped and the printed Next steps can be run manually:
 
 ```sh
-cp .env.example .env
+cd my-app
+cp .env.example .env.local
 mise install
+mise run prepare-tools
+mise run hooks
 mise run db:up
+mise run db:seed
 mise run dev
 ```
 
@@ -43,7 +47,7 @@ project does **not** need Node — `npm/` is removed from it.
 | `--dir <dir>` | Parent directory; default `.` |
 | `--force` | Delete and overwrite a non-empty target directory |
 | `--no-git` | Skip `git init` and the initial commit |
-| `--yes` (`-y`) | Never prompt; use defaults |
+| `--yes` (`-y`) | Never prompt; use defaults and skip post-install setup |
 
 ## What it does
 
@@ -75,7 +79,7 @@ removes exactly that demo and nothing else:
 | Removed / changed | Kept |
 |---|---|
 | `internal/models/car.go`, `internal/services/car.go`, `internal/routes/car.go` (+ test) | Auth, uploads, jobs, middlewares, `lib/` |
-| Car migrations `00001_cars.sql` … `00003_car_ownership.sql` | `mise` tasks, entity scaffolder, comment checker |
+| Car migrations `00001_cars.sql` … `00003_car_ownership.sql` | `mise` tasks, entity configure tool, comment checker |
 | `web/app.js`, `web/app.css` (Alpine demo) | Static server wiring in `cmd/api/main.go` |
 | `CarService` field/wiring in `internal/app/app.go`, `RegisterCarRoutes` in `cmd/api/main.go` | `.gitkeep` placeholders in the emptied `internal/{models,services,routes}` dirs |
 
@@ -83,7 +87,7 @@ removes exactly that demo and nothing else:
 `/docs`) so `lib.WithStaticServer` keeps working, and
 `internal/db/seed.sql` is emptied to a comment. The rewiring is done by
 exact string anchors: if the template's `internal/app/app.go` or
-`cmd/api/main.go` no longer contains them, scaffolding fails loudly instead
+`cmd/api/main.go` no longer contains them, project creation fails loudly instead
 of emitting a project that does not compile.
 
 ## Alternatives

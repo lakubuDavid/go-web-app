@@ -7,7 +7,7 @@ pre-commit:
     - name: gitleaks
       run: gitleaks git --pre-commit --staged --redact --verbose
     - name: comments
-      run: go run ./scripts/commentcheck --staged --profile commit {staged_files}
+      run: mise run prepare-tools && ./tmp/bin/commentcheck --staged --profile commit {staged_files}
     - name: gofmt
       glob: "*.go"
       run: test -z "$(gofmt -l {staged_files})" || { gofmt -l {staged_files}; exit 1; }
@@ -22,4 +22,4 @@ pre-push:
     - name: build
       run: go build ./...
     - name: comments
-      run: go run ./scripts/commentcheck --all --profile push
+      run: mise run prepare-tools && ./tmp/bin/commentcheck --all --profile push

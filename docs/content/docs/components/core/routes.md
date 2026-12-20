@@ -65,5 +65,5 @@ For chi routes use `auth.RequireAuth(a.Auth, a.Log)` on a route group or via
 `auth.PrincipalFromContext(ctx)` to read the caller.
 
 See the endpoint reference in [routes/]({{< relref "/docs/routes/_index.md" >}}) and
-the scaffolded route template in
-[components/tooling/scaffold]({{< relref "/docs/components/tooling/scaffold.md" >}}).
+the generated route template in
+[components/tooling/configure]({{< relref "/docs/components/tooling/configure.md" >}}).

@@ -90,6 +90,6 @@ jobs:
         run: |
           go vet ./...
           go test ./...
-          # The Go entity scaffolder must still compose with a bare project.
-          go run ./scripts/scaffold widget --fields name:string
+          # The Go entity configure tool must still compose with a bare project.
+          go run ./scripts/configure widget --fields name:string
           test -f internal/models/widget.go

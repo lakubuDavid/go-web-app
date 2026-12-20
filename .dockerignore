@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+/data
+/bin
+/tmp
+/docs
+/npm
+/.playwright-mcp
+web/node_modules
+web/dist
+*.db
+*.db-*

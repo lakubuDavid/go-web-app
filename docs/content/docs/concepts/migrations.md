@@ -70,4 +70,5 @@ only the auth family ships with `lib`.
 - Queries in app code use `?` placeholders; `lib/models` rebinds them to `$n`
   for Postgres. See [how-to/switch-database]({{< relref "/docs/how-to/switch-database.md" >}}).
 - Migrations are **not** run at application startup. Run them as a deploy step
-  or release task.
+  or release task (the Docker entrypoint in `docker-entrypoint.sh` runs them
+  when `RUN_MIGRATIONS=true`).

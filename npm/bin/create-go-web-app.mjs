@@ -2,6 +2,7 @@
 import { defineCommand, runMain } from "citty";
 import consola from "consola";
 import { defaultModule, gitHubUser, scaffoldProject } from "../src/scaffold.mjs";
+import { detectMise, nextSteps, runPostInstall } from "../src/post-install.mjs";
 import pkg from "../package.json" with { type: "json" };
 
 const main = defineCommand({
@@ -15,7 +16,7 @@ const main = defineCommand({
     dir: { type: "string", description: "Parent directory to create the project in", default: "." },
     force: { type: "boolean", description: "Overwrite a non-empty target directory", default: false },
     git: { type: "boolean", description: "git init + initial commit (use --no-git to skip)", default: true },
-    yes: { type: "boolean", description: "Never prompt; use defaults", default: false, alias: "y" },
+    yes: { type: "boolean", description: "Never prompt; use defaults and skip post-install setup", default: false, alias: "y" },
   },
   async run({ args }) {
     const interactive = process.stdin.isTTY && process.stdout.isTTY && !args.yes;
@@ -38,17 +39,24 @@ const main = defineCommand({
       consola,
     );
 
+    if (interactive) {
+      await runPostInstall({
+        dest,
+        gitInit: args.git,
+        bare: args.bare,
+        log: consola,
+        prompt: (message, options) => consola.prompt(message, options),
+        detect: () => detectMise(),
+      });
+    }
+
     consola.box([
       `Created ${args.bare ? "bare " : ""}project in ${dest}`,
       "",
       `  module: ${mod}`,
       "",
       "Next:",
-      `  cd ${name}`,
-      "  cp .env.example .env",
-      "  mise install",
-      "  mise run db:up",
-      "  mise run dev   # or: go run ./cmd/api",
+      ...nextSteps(name, { bare: args.bare }),
     ].join("\n"));
   },
 });

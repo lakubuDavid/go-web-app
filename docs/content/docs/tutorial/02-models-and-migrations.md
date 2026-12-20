@@ -242,7 +242,7 @@ After a change (or for your own field), you would:
    queries in `internal/models/car.go`.
 3. `mise run db:up`, then run the API and inspect `/openapi.json`.
 
-The [scaffold generator]({{< relref "/docs/how-to/add-a-resource.md" >}}) does this for a whole
+The [configure tool]({{< relref "/docs/how-to/add-a-resource.md" >}}) does this for a whole
 new entity.
 
 ## Checkpoint

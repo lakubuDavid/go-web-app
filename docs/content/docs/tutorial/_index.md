@@ -164,7 +164,7 @@ and database (cars here are sample domain code). Wiring lives only in
 | [5. Accounts & auth]({{< relref "/docs/tutorial/05-auth.md" >}}) | Sign up, sign in, cookies, bearer tokens, guards | `lib/auth/` |
 | [6. Photo uploads]({{< relref "/docs/tutorial/06-uploads.md" >}}) | Enable uploads and attach images to listings | `lib/uploads/`, `lib/config.go` |
 | [7. Example: Alpine.js SPA]({{< relref "/docs/tutorial/07-frontend.md" >}}) | Drive the UI against the API with the shipped Alpine example (replaceable) | `web/index.html`, `web/app.js`, `web/app.css` |
-| [8. Test & extend]({{< relref "/docs/tutorial/08-testing-and-next.md" >}}) | Run tests, scaffold a resource, prepare to deploy | `*_test.go`, `scripts/scaffold/` |
+| [8. Test & extend]({{< relref "/docs/tutorial/08-testing-and-next.md" >}}) | Run tests, configure a resource, prepare to deploy | `*_test.go`, `scripts/configure/` |
 
 Prefer [React]({{< relref "/docs/components/frontend/react.md" >}}),
 [Vue]({{< relref "/docs/components/frontend/vue.md" >}}), or

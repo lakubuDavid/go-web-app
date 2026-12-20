@@ -21,7 +21,7 @@ replaceable.
 |---|---|---|---|
 | Reusable library | `lib/auth`, `lib/middlewares`, `lib/models`, `lib/uploads`, `lib/openapi.go`, `lib/static.go`, `lib/proxy.go` | **Boilerplate** | Keep; import, configure, or extend |
 | App skeleton | `lib.App`, `internal/app.App` embedding pattern, `cmd/api` wiring order | **Boilerplate pattern** | Keep the shape; swap your own services and routes |
-| Tooling | `mise.toml`, `.air.toml`, `scripts/scaffold`, `scripts/commentcheck`, hooks | **Boilerplate** | Keep; extend tasks as needed |
+| Tooling | `mise.toml`, `.air.toml`, `scripts/configure`, `scripts/commentcheck`, `./tmp/bin/`, hooks | **Boilerplate** | Keep; extend tasks as needed |
 | Car domain | `internal/models/car.go`, `internal/services/car.go`, `internal/routes/car.go`, `internal/db/migrations/00001_cars.sql`, `00002_car_images.sql`, car rows in `internal/db/seed.sql` | **Example** | Replace with your domain |
 | Seed account | `seller@example.com` in `internal/db/seed.sql` | **Example** | Replace; never ship demo credentials |
 | Alpine SPA | `web/index.html`, `web/app.js`, `web/app.css` | **Example frontend** | Replace with React, Vue, Svelte, SSR, native clients, or no UI |

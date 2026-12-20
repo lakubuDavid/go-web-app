@@ -78,7 +78,7 @@ func TestNewEntityNames(t *testing.T) {
 	}
 }
 
-func TestScaffoldCreatesCRUDForExistingProject(t *testing.T) {
+func TestConfigureCreatesCRUDForExistingProject(t *testing.T) {
 	root := fixtureProject(t)
 	var out bytes.Buffer
 	err := run([]string{
@@ -169,7 +169,7 @@ func TestScaffoldCreatesCRUDForExistingProject(t *testing.T) {
 	}
 }
 
-func TestScaffoldMultiWordRouteUsesKebabPaths(t *testing.T) {
+func TestConfigureMultiWordRouteUsesKebabPaths(t *testing.T) {
 	root := fixtureProject(t)
 	var out bytes.Buffer
 	if err := run([]string{"blogPost", "--fields", "title:string", "--dir", root}, &out); err != nil {
@@ -202,7 +202,7 @@ func TestScaffoldMultiWordRouteUsesKebabPaths(t *testing.T) {
 	}
 }
 
-func TestScaffoldRefusesExistingUnlessForce(t *testing.T) {
+func TestConfigureRefusesExistingUnlessForce(t *testing.T) {
 	root := fixtureProject(t)
 	modelPath := filepath.Join(root, "internal", "models", "car.go")
 	writeFile(t, modelPath, "package models\n// keep me\n")
@@ -227,7 +227,7 @@ func TestScaffoldRefusesExistingUnlessForce(t *testing.T) {
 	}
 }
 
-func TestScaffoldValidation(t *testing.T) {
+func TestConfigureValidation(t *testing.T) {
 	root := fixtureProject(t)
 	cases := []struct {
 		name string
@@ -258,7 +258,7 @@ func TestScaffoldValidation(t *testing.T) {
 	}
 }
 
-func TestScaffoldRequiresExistingProject(t *testing.T) {
+func TestConfigureRequiresExistingProject(t *testing.T) {
 	noMod := t.TempDir()
 	if err := run([]string{"car", "--dir", noMod}, &bytes.Buffer{}); err == nil {
 		t.Error("directory without go.mod accepted")
@@ -275,7 +275,7 @@ func TestScaffoldRequiresExistingProject(t *testing.T) {
 	}
 }
 
-func TestScaffoldGeneratedProjectBuilds(t *testing.T) {
+func TestConfigureGeneratedProjectBuilds(t *testing.T) {
 	srcRoot, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)

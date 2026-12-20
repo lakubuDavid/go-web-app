@@ -44,9 +44,12 @@ What it does for you:
 - `--bare` deletes the car demo (model/service/routes/migrations), unwires
   it from `internal/app` and `cmd/api/main.go`, replaces `web/` with a
   placeholder page, and empties the seed. Auth, uploads, jobs, middlewares
-  and the entity scaffolder stay.
+  and the entity configure tool stay.
 - Removes `.git` and `npm/`, then `git init` + initial commit (skip with
-  `--no-git`; skip prompts with `--yes`).
+  `--no-git`; skip all prompts/setup with `--yes`).
+- On an interactive terminal, offers post-install setup: install mise if absent,
+  `mise trust && mise install`, `mise run prepare-tools`, `mise run hooks`,
+  `mise run db:up` and optional demo seed.
 
 Full reference: [Create a project]({{< relref "/docs/components/tooling/create-project.md" >}}).
 
@@ -105,10 +108,14 @@ rewrite. For private forks, pass `--auth <token>` (or set `GIGET_AUTH`).
 cd my-app
 cp .env.example .env.local
 mise install
+mise run prepare-tools   # builds ./tmp/bin/commentcheck and ./tmp/bin/configure
+mise run hooks           # optional: installs lefthook git hooks
 mise run db:up
-mise run db:seed   # optional demo data
-mise run dev       # Air live reload, or: go run ./cmd/api
+mise run db:seed         # optional demo data
+mise run dev             # Air live reload, or: go run ./cmd/api
 ```
+
+The `npx` command prompts for these setup steps interactively (mise, `mise install`, `prepare-tools`, hooks, DB migration/seed); use `--yes` to skip prompts and run them manually.
 
 Then open <http://127.0.0.1:8080/> (car marketplace example) and
 <http://127.0.0.1:8080/docs> (API docs). The

@@ -2,10 +2,7 @@
 .env.*
 !.env.example
 /bin/
-
-# Built binaries
-/commentcheck
-/scaffold
+/tmp/
 
 # Local databases
 app.db*

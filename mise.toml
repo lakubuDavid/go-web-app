@@ -10,6 +10,14 @@ usql = "latest"
 _.file = [".env", ".env.local"]
 COMMENTCHECK_CONFIG = "commentcheck.toml"
 
+[tasks.prepare-tools]
+description = "Build local developer tools (commentcheck, configure) into ./tmp/bin"
+run = [
+  "mkdir -p ./tmp/bin",
+  "go build -o ./tmp/bin/commentcheck ./scripts/commentcheck",
+  "go build -o ./tmp/bin/configure ./scripts/configure",
+]
+
 [tasks."db:create"]
 usage = 'arg "<name>" help="Migration name"'
 run = 'mkdir -p internal/db/migrations && goose -dir internal/db/migrations create "${usage_name?}" sql'
@@ -41,9 +49,13 @@ description = "Run the API with Air live reload"
 run = "air -c .air.toml"
 
 [tasks.hooks]
+description = "Build local tools and install lefthook git hooks"
+depends = ["prepare-tools"]
 run = "lefthook install"
 
-[tasks.scaffold]
+[tasks.configure]
+description = "Generate model, service and routes for an entity"
+depends = ["prepare-tools"]
 usage = '''
 arg "<entity>" help="Entity name, e.g. car or blogPost"
 flag "--fields <fields>" help="Comma-separated fields, e.g. name:string,price:int"
@@ -52,14 +64,16 @@ flag "--force" help="Overwrite existing files"
 '''
 run = '''
 if [ -n "${usage_fields:-}" ]; then
-  go run ./scripts/scaffold "${usage_entity}" --dir "${usage_dir}" --fields "${usage_fields}" ${usage_force:+--force}
+  ./tmp/bin/configure "${usage_entity}" --dir "${usage_dir}" --fields "${usage_fields}" ${usage_force:+--force}
 else
-  go run ./scripts/scaffold "${usage_entity}" --dir "${usage_dir}" ${usage_force:+--force}
+  ./tmp/bin/configure "${usage_entity}" --dir "${usage_dir}" ${usage_force:+--force}
 fi
 '''
 
 [tasks."check:comments"]
-run = "go run ./scripts/commentcheck --staged --profile commit"
+depends = ["prepare-tools"]
+run = "./tmp/bin/commentcheck --staged --profile commit"
 
 [tasks."check:comments:push"]
-run = "go run ./scripts/commentcheck --all --profile push"
+depends = ["prepare-tools"]
+run = "./tmp/bin/commentcheck --all --profile push"

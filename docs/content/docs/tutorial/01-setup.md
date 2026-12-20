@@ -54,6 +54,7 @@ also loads them for its tasks. Photo uploads stay off until
 
 ```sh
 mise install
+mise run prepare-tools
 mise run db:up
 mise run db:seed
 ```
@@ -63,6 +64,7 @@ What each task does (defined in `mise.toml`):
 | Task | Action |
 |---|---|
 | `mise install` | Installs Go, goose, Air, lefthook, gitleaks and usql at the pinned versions |
+| `mise run prepare-tools` | Builds `./tmp/bin/commentcheck` and `./tmp/bin/configure` (`mise run configure` and git hooks use them) |
 | `mise run db:up` | Creates the SQLite parent directory, applies auth migrations to `goose_auth_version`, then project migrations (`cars`, car images, car ownership) |
 | `mise run db:seed` | Runs `internal/db/seed.sql` through [usql](https://github.com/xo/usql): the demo account and six listings with photos |
 

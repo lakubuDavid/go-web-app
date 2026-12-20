@@ -24,9 +24,10 @@ until `JOBS_ENABLED=true`.
 
 ```sh
 mise install
+mise run prepare-tools   # builds ./tmp/bin/commentcheck and ./tmp/bin/configure
 ```
 
-Installs Go, goose, Air, lefthook, gitleaks, usql.
+Installs Go, goose, Air, lefthook, gitleaks, usql and builds the local developer tools.
 
 ## 3. Migrations and seed
 
@@ -64,7 +65,7 @@ The full build-along guide is the [tutorial]({{< relref "/docs/tutorial/_index.m
 ## 5. Optional hooks
 
 ```sh
-mise run hooks       # installs lefthook pre-commit and pre-push hooks
+mise run hooks       # builds tools and installs lefthook pre-commit and pre-push hooks
 ```
 
 See [components/tooling/mise]({{< relref "/docs/components/tooling/mise.md" >}}).

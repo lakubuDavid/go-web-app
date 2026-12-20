@@ -1,5 +1,5 @@
 // Git-based scaffolder for new go-web-app projects. The Go entity
-// generator in scripts/scaffold is unchanged; this creates whole projects.
+// generator in scripts/configure is unchanged; this creates whole projects.
 import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";

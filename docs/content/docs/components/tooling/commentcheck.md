@@ -76,10 +76,11 @@ level = "error"
 ## Usage
 
 ```sh
+mise run prepare-tools           # builds ./tmp/bin/commentcheck
 mise run check:comments          # staged lines, --profile commit
 mise run check:comments:push     # all tracked files, --profile push
-go run ./scripts/commentcheck --all --profile push --branch main
-go run ./scripts/commentcheck --format github --fail-on error
+./tmp/bin/commentcheck --all --profile push --branch main
+./tmp/bin/commentcheck --format github --fail-on error
 ```
 
 Flags: `--staged`, `--all`, `--config`, `--profile`, `--branch`, `--fail-on`,
@@ -95,6 +96,7 @@ exist. `fail-on error` reports warnings but exits 0.
 `COMMENTCHECK_FAIL_ON`. `mise.toml` sets `COMMENTCHECK_CONFIG` for tasks and
 hooks; `commentcheck.toml` is also read by default when no env is set.
 
-Status: opt-in developer tool; run manually or through the lefthook
-pre-commit (`--profile commit`) and pre-push (`--profile push`) hooks.
-Env- and config-backed (`commentcheck.toml` + flags).
+Status: opt-in developer tool built into `./tmp/bin/commentcheck` by
+`mise run prepare-tools`; run manually or through the lefthook pre-commit
+(`--profile commit`) and pre-push (`--profile push`) hooks (which rebuild it
+first). Env- and config-backed (`commentcheck.toml` + flags).

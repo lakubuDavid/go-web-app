@@ -180,6 +180,41 @@ func (a *App) InitServices() error {
 rely on the logger and database. `uploads.New` returns a disabled service when
 `UPLOADS_ENABLED` is off, so nothing is created on disk in that case.
 
+### Depending on another service
+
+If a service needs another service, define a narrow interface in the consumer
+and pass it through the constructor; `InitServices` wires leaf services
+first. Do not construct another service inside `CarService` or import
+`internal/app`.
+
+```go
+type Pricing interface {
+    Quote(ctx context.Context, car models.Car) (int64, error)
+}
+
+type CarService struct {
+    db      *sql.DB
+    log     *slog.Logger
+    pricing Pricing
+}
+
+func NewCarService(db *sql.DB, log *slog.Logger, pricing Pricing) *CarService {
+    return &CarService{db: db, log: log, pricing: pricing}
+}
+```
+
+```go
+a.PricingService = services.NewPricingService(a.DB, a.Log)
+a.CarService = services.NewCarService(a.DB, a.Log, a.PricingService)
+```
+
+Keep the dependency graph acyclic; for multi-service workflows add an
+orchestrator service rather than having services call each other in a loop.
+Plain reads/writes stay in `models`; cross-service atomic writes need an
+explicit `models.Querier`/transaction boundary instead of reaching into another
+service's `*sql.DB`. For async work, depend on a small producer interface
+(`Enqueue`, `StartWorkflow`) rather than `*jobs.Service`.
+
 ## Check
 
 ```sh
